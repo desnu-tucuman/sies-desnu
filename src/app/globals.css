@@ -349,8 +349,61 @@ tbody tr:hover { background: #f1f9fa; }
 .unlocatedPanel .tableScroll { border: 0; border-top: 1px solid var(--line); border-radius: 0; }
 .unlocatedEmpty { margin: 0; padding: 22px; color: var(--muted); border-top: 1px solid var(--line); }
 
+.progresarPage { max-width: 1400px; }
+.progresarHeading { display: flex; align-items: flex-end; justify-content: space-between; gap: 28px; margin-bottom: 22px; }
+.progresarHeading h1 { color: var(--blue); font-size: clamp(2rem, 4vw, 3.25rem); }
+.progresarHeading > p { max-width: 620px; margin: 0 0 5px; color: var(--muted); line-height: 1.5; }
+.progresarFilters { grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 20px; }
+.progresarAdvanced { grid-column: 1 / -1; border-top: 1px solid var(--line); padding-top: 13px; }
+.progresarAdvanced > summary { width: fit-content; color: var(--blue); cursor: pointer; font-size: .86rem; font-weight: 800; }
+.progresarRangeGrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 14px; }
+.progresarRange { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0; padding: 11px; border: 1px solid var(--line); border-radius: 8px; }
+.progresarRange legend { padding: 0 4px; color: var(--blue); font-size: .75rem; font-weight: 800; }
+.progresarRange label { font-size: .7rem; }
+.progresarRange input { min-height: 38px; }
+.progresarFilterActions { grid-column: 1 / -1; }
+.progresarValidation { margin: 16px 0; padding: 14px 18px; border: 1px solid #e5a5a5; border-left: 4px solid var(--danger); border-radius: 8px; background: #fff4f4; }
+.progresarValidation ul { margin: 8px 0 0; padding-left: 20px; }
+.progresarMetrics { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; margin: 22px 0 10px; }
+.progresarMetrics article { padding: 14px 15px; border: 1px solid var(--line); border-top: 4px solid var(--turquoise); border-radius: 9px; background: white; }
+.progresarMetrics span { display: block; color: var(--muted); font-size: .72rem; font-weight: 800; text-transform: uppercase; }
+.progresarMetrics strong { display: block; margin-top: 5px; color: var(--blue); font-size: clamp(1.3rem, 2vw, 1.75rem); }
+.progresarClarification { margin: 0 0 16px; color: var(--muted); font-size: .82rem; line-height: 1.45; }
+.progresarMapShell { position: relative; }
+.progresarMapMarker { display: grid; place-items: center; background: transparent; border: 0; }
+.progresarMapMarker span { display: block; border: 3px solid white; border-radius: 50%; box-shadow: 0 2px 8px rgb(0 0 0 / 38%); }
+.progresarMapCluster div { background: var(--blue); }
+.progresarFitButton { position: absolute; z-index: 500; top: 12px; left: 12px; padding: 9px 12px; border: 2px solid white; border-radius: 7px; color: white; background: var(--blue); box-shadow: 0 3px 12px rgb(0 0 0 / 25%); font-size: .76rem; font-weight: 800; cursor: pointer; }
+.progresarFitButton:hover, .progresarFitButton:focus-visible { background: var(--turquoise); }
+.progresarMapLegend { position: absolute; z-index: 500; top: 12px; right: 12px; display: flex; align-items: center; gap: 9px; min-height: 43px; padding: 7px 10px; border-radius: 8px; color: var(--blue); background: rgb(255 255 255 / 94%); box-shadow: 0 3px 12px rgb(0 0 0 / 20%); font-size: .7rem; }
+.progresarMapLegend strong { margin-right: 3px; }
+.progresarMapLegend span { display: inline-flex; align-items: center; gap: 4px; }
+.progresarMapLegend i { display: inline-block; width: 18px; height: 18px; border: 2px solid white; border-radius: 50%; background: var(--turquoise); box-shadow: 0 0 0 1px rgb(24 49 63 / 25%); }
+.progresarMapLegend .legendZero { background: #71838c; }
+.progresarPopup { font-family: "Roboto", Arial, sans-serif; }
+.progresarPopup h3 { margin: 0 0 7px; color: var(--blue); font-size: 1rem; }
+.progresarPopup p { margin: 3px 0; font-size: .75rem; }
+.progresarPopupTotals { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; margin: 10px 0; }
+.progresarPopupTotals span { padding: 6px; color: var(--muted); background: var(--light); font-size: .64rem; text-align: center; }
+.progresarPopupTotals strong { display: block; margin-top: 2px; color: var(--blue); font-size: .82rem; }
+.progresarPopupTable { max-height: 220px; overflow: auto; border: 1px solid var(--line); }
+.progresarPopupTable table { min-width: 660px; font-size: .68rem; }
+.progresarPopupTable th, .progresarPopupTable td { padding: 6px; }
+.progresarIssues, .progresarRecords { margin-top: 18px; overflow: hidden; border: 1px solid var(--line); border-radius: 10px; background: white; }
+.progresarIssues > summary, .progresarRecords > summary { display: flex; align-items: center; justify-content: space-between; padding: 15px 18px; color: var(--blue); cursor: pointer; font-weight: 800; }
+.progresarIssues > summary span, .progresarRecords > summary span { min-width: 28px; padding: 3px 8px; border-radius: 999px; color: white; background: var(--orange); text-align: center; font-size: .72rem; }
+.progresarIssues > div { padding: 0 18px 16px; }
+.progresarIssues h2 { color: var(--blue); font-size: 1rem; }
+.progresarIssues li { margin-bottom: 7px; font-size: .82rem; }
+.progresarRecords .tableScroll, .progresarIssues .tableScroll { border: 0; border-top: 1px solid var(--line); border-radius: 0; }
+.progresarRecordsTable { min-width: 1720px; }
+.progresarRecordsTable th:nth-child(n+3):nth-child(-n+6) { text-align: right; }
+.progresarSource { margin: 18px 0 0; color: var(--muted); font-size: .76rem; }
+
 @media (max-width: 1100px) {
   .offerSummaryGrid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .progresarMetrics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .progresarRangeGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 760px) {
   .shell { padding: 24px 0; }
@@ -378,6 +431,13 @@ tbody tr:hover { background: #f1f9fa; }
   .respondsPhaseBadge { align-self: flex-start; }
   .respondsMessage { max-width: 90%; }
   .conversationalMetrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .progresarHeading { align-items: flex-start; flex-direction: column; gap: 10px; }
+  .progresarFilters { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px; padding: 14px; }
+  .progresarAdvanced, .progresarFilterActions { grid-column: 1 / -1; }
+  .progresarMapLegend { top: auto; right: 8px; bottom: 24px; left: 8px; justify-content: center; overflow-x: auto; }
+  .progresarFitButton { top: 8px; left: 8px; }
+  .progresarPopupTable { max-width: calc(100vw - 90px); }
+  .progresarFilters .multiSelectFilter fieldset { position: fixed; z-index: 2000; top: 50%; left: 50%; width: min(340px, calc(100vw - 32px)); max-height: 58vh; transform: translate(-50%, -50%); }
 }
 @media (max-width: 430px) {
   .metrics, .shortcutGrid, .filters, .detailGrid, .offerColumns, .offerMetrics, .authorityMetrics { grid-template-columns: 1fr; }
@@ -394,4 +454,7 @@ tbody tr:hover { background: #f1f9fa; }
   .respondsFloatingButton { min-height: 44px; padding: 9px 13px; font-size: .82rem; }
   .messageHistory > div:last-child { height: 64px; }
   .offerSummaryGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .progresarFilters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .progresarMetrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .progresarRangeGrid { grid-template-columns: 1fr; }
 }
