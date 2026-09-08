@@ -354,6 +354,11 @@ tbody tr:hover { background: #f1f9fa; }
 .progresarHeading h1 { color: var(--blue); font-size: clamp(2rem, 4vw, 3.25rem); }
 .progresarHeading > p { max-width: 620px; margin: 0 0 5px; color: var(--muted); line-height: 1.5; }
 .progresarFilters { grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 20px; }
+.progresarDropdownButton { display: flex; width: 100%; min-height: 44px; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 11px; border: 1px solid #b9c9cf; border-radius: 7px; color: var(--ink); background: white; cursor: pointer; font: inherit; text-align: left; }
+.progresarDropdownButton:focus-visible { outline: 3px solid rgb(8 127 140 / 20%); border-color: var(--turquoise); }
+.progresarDropdownDone { position: sticky; bottom: -8px; width: 100%; min-height: 38px; margin-top: 6px; border: 0; border-radius: 6px; color: white; background: var(--blue); font-weight: 800; cursor: pointer; }
+.progresarDropdownDone:hover, .progresarDropdownDone:focus-visible { background: var(--turquoise); outline: 2px solid white; outline-offset: -4px; }
+.progresarMultiSelectFilter fieldset[hidden] { display: none; }
 .progresarAdvanced { grid-column: 1 / -1; border-top: 1px solid var(--line); padding-top: 13px; }
 .progresarAdvanced > summary { width: fit-content; color: var(--blue); cursor: pointer; font-size: .86rem; font-weight: 800; }
 .progresarRangeGrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 14px; }
@@ -370,16 +375,35 @@ tbody tr:hover { background: #f1f9fa; }
 .progresarMetrics strong { display: block; margin-top: 5px; color: var(--blue); font-size: clamp(1.3rem, 2vw, 1.75rem); }
 .progresarClarification { margin: 0 0 16px; color: var(--muted); font-size: .82rem; line-height: 1.45; }
 .progresarMapShell { position: relative; }
+.progresarMap .leaflet-control-attribution { max-width: min(760px, calc(100% - 12px)); font-size: .68rem; line-height: 1.3; text-align: right; white-space: normal; }
 .progresarMapMarker { display: grid; place-items: center; background: transparent; border: 0; }
 .progresarMapMarker span { display: block; border: 3px solid white; border-radius: 50%; box-shadow: 0 2px 8px rgb(0 0 0 / 38%); }
-.progresarMapCluster div { background: var(--blue); }
+.progresarMapCluster.progresarStatusCertified div { background: #2563eb; }
+.progresarMapCluster.progresarStatusUncertified div { background: #dc2626; }
+.progresarMapCluster.progresarStatusMixed div { background: linear-gradient(90deg, #dc2626 0 50%, #2563eb 50% 100%); }
+.progresarMapCluster.progresarStatusUnknown div { background: #71838c; }
 .progresarFitButton { position: absolute; z-index: 500; top: 12px; left: 12px; padding: 9px 12px; border: 2px solid white; border-radius: 7px; color: white; background: var(--blue); box-shadow: 0 3px 12px rgb(0 0 0 / 25%); font-size: .76rem; font-weight: 800; cursor: pointer; }
 .progresarFitButton:hover, .progresarFitButton:focus-visible { background: var(--turquoise); }
-.progresarMapLegend { position: absolute; z-index: 500; top: 12px; right: 12px; display: flex; align-items: center; gap: 9px; min-height: 43px; padding: 7px 10px; border-radius: 8px; color: var(--blue); background: rgb(255 255 255 / 94%); box-shadow: 0 3px 12px rgb(0 0 0 / 20%); font-size: .7rem; }
+.progresarBoundaryToggle { position: absolute; z-index: 500; top: 56px; left: 12px; display: inline-flex; min-height: 38px; align-items: center; gap: 7px; padding: 7px 10px; border: 2px solid white; border-radius: 7px; color: var(--blue); background: rgb(255 255 255 / 96%); box-shadow: 0 3px 12px rgb(0 0 0 / 22%); font-size: .74rem; font-weight: 800; cursor: pointer; }
+.progresarBoundaryToggle span { width: 17px; height: 13px; border: 2px solid #0b4f8a; border-radius: 2px; background: rgb(8 127 140 / 20%); }
+.progresarBoundaryToggle[aria-pressed="false"] { color: var(--muted); background: rgb(255 255 255 / 88%); }
+.progresarBoundaryToggle[aria-pressed="false"] span { border-color: #6b7280; background: transparent; }
+.progresarBoundaryToggle:hover, .progresarBoundaryToggle:focus-visible { border-color: var(--turquoise); outline: 2px solid white; outline-offset: -4px; }
+.progresarBoundaryToggle:disabled { cursor: wait; opacity: .72; }
+.progresarBoundaryError { position: absolute; z-index: 500; top: 100px; left: 12px; max-width: 260px; margin: 0; padding: 7px 9px; border-radius: 6px; color: #7f1d1d; background: rgb(254 242 242 / 96%); box-shadow: 0 3px 12px rgb(0 0 0 / 18%); font-size: .72rem; font-weight: 700; }
+.progresarDepartmentTooltip { border: 1px solid #64748b; color: var(--blue); background: rgb(255 255 255 / 96%); box-shadow: 0 3px 10px rgb(0 0 0 / 20%); font-family: "Roboto", Arial, sans-serif; font-size: .76rem; font-weight: 800; }
+.progresarMapLegend { position: absolute; z-index: 500; top: 12px; right: 12px; display: grid; gap: 7px; max-width: min(680px, calc(100% - 140px)); min-height: 43px; padding: 8px 11px; border-radius: 8px; color: var(--blue); background: rgb(255 255 255 / 94%); box-shadow: 0 3px 12px rgb(0 0 0 / 20%); font-size: .7rem; }
+.progresarStatusLegend, .progresarSizeLegend { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; }
 .progresarMapLegend strong { margin-right: 3px; }
 .progresarMapLegend span { display: inline-flex; align-items: center; gap: 4px; }
-.progresarMapLegend i { display: inline-block; width: 18px; height: 18px; border: 2px solid white; border-radius: 50%; background: var(--turquoise); box-shadow: 0 0 0 1px rgb(24 49 63 / 25%); }
-.progresarMapLegend .legendZero { background: #71838c; }
+.progresarMapLegend i, .progresarPopupStatus i { display: inline-block; width: 18px; height: 18px; border: 2px solid white; border-radius: 50%; background: #71838c; box-shadow: 0 0 0 1px rgb(24 49 63 / 25%); }
+.progresarStatusLegend .progresarStatusCertified, .progresarPopupStatus .progresarStatusCertified { background: #2563eb; }
+.progresarStatusLegend .progresarStatusUncertified, .progresarPopupStatus .progresarStatusUncertified { background: #dc2626; }
+.progresarStatusLegend .progresarStatusMixed, .progresarPopupStatus .progresarStatusMixed { background: linear-gradient(90deg, #dc2626 0 50%, #2563eb 50% 100%); }
+.progresarStatusLegend .progresarStatusUnknown, .progresarPopupStatus .progresarStatusUnknown { background: #71838c; }
+.progresarPopupStatus span { display: inline-flex; align-items: center; gap: 5px; margin-left: 3px; padding: 2px 7px; border-radius: 999px; color: white; font-weight: 800; }
+.progresarPopupStatus i { width: 10px; height: 10px; border-width: 1px; }
+.progresarSizeLegend i { background: var(--turquoise); }
 .progresarPopup { font-family: "Roboto", Arial, sans-serif; }
 .progresarPopup h3 { margin: 0 0 7px; color: var(--blue); font-size: 1rem; }
 .progresarPopup p { margin: 3px 0; font-size: .75rem; }
@@ -434,8 +458,11 @@ tbody tr:hover { background: #f1f9fa; }
   .progresarHeading { align-items: flex-start; flex-direction: column; gap: 10px; }
   .progresarFilters { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px; padding: 14px; }
   .progresarAdvanced, .progresarFilterActions { grid-column: 1 / -1; }
-  .progresarMapLegend { top: auto; right: 8px; bottom: 24px; left: 8px; justify-content: center; overflow-x: auto; }
+  .progresarMapLegend { top: auto; right: 8px; bottom: 68px; left: 8px; justify-content: center; overflow-x: auto; }
+  .progresarMap .leaflet-control-attribution { max-width: calc(100% - 12px); }
   .progresarFitButton { top: 8px; left: 8px; }
+  .progresarBoundaryToggle { top: 50px; left: 8px; max-width: calc(100% - 16px); }
+  .progresarBoundaryError { top: 94px; left: 8px; }
   .progresarPopupTable { max-width: calc(100vw - 90px); }
   .progresarFilters .multiSelectFilter fieldset { position: fixed; z-index: 2000; top: 50%; left: 50%; width: min(340px, calc(100vw - 32px)); max-height: 58vh; transform: translate(-50%, -50%); }
 }
@@ -454,7 +481,7 @@ tbody tr:hover { background: #f1f9fa; }
   .respondsFloatingButton { min-height: 44px; padding: 9px 13px; font-size: .82rem; }
   .messageHistory > div:last-child { height: 64px; }
   .offerSummaryGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .progresarFilters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .progresarFilters { grid-template-columns: 1fr; }
   .progresarMetrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .progresarRangeGrid { grid-template-columns: 1fr; }
 }

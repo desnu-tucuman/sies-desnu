@@ -9,7 +9,6 @@ export function SiteHeader() {
         <nav aria-label="Navegación principal">
           <Link href="/instituciones">Instituciones</Link>
           <Link href="/mapa">Mapa</Link>
-          <Link href="/becas-progresar">Becas Progresar</Link>
           <Link href="/ofertas">Ofertas</Link>
           <Link href="/autoridades">Autoridades</Link>
           <Link href="/listados">Listados</Link>

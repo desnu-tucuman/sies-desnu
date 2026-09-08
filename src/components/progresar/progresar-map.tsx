@@ -1,21 +1,35 @@
 "use client";
 
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import L from "leaflet";
-import { MapContainer, Marker, Popup, TileLayer, useMap } from "react-leaflet";
+import type { Feature, GeoJsonObject } from "geojson";
+import { GeoJSON, MapContainer, Marker, Pane, Popup, TileLayer, useMap } from "react-leaflet";
 import MarkerClusterGroup from "react-leaflet-cluster";
 import { TUCUMAN_CENTER } from "@/domain/geography";
 import { getBoundsForGeographicResults, getMapViewportStrategy } from "@/domain/map-viewport";
+import { normalizeForMatch } from "@/domain/institutions";
+import {
+  compareProgresarDepartmentNames,
+  getBoundsForProgresarDepartments,
+  parseProgresarDepartmentGeoJson,
+  progresarDepartmentSelectionKey,
+  selectProgresarDepartmentFeatures,
+  type ProgresarDepartmentCollection,
+} from "@/domain/progresar-departments";
 import {
   formatProgresarNumber,
   progresarIndicatorLabel,
+  progresarSchoolStatusLabel,
   type ProgresarIndicator,
   type ProgresarRecord,
   type ProgresarSchool,
+  type ProgresarSchoolStatus,
 } from "@/domain/progresar";
-
-const MARKER_COLOR = "#087F8C";
-const ZERO_COLOR = "#71838C";
+import {
+  mergeProgresarStatuses,
+  progresarStatusBackground,
+  progresarStatusClass,
+} from "./progresar-map-appearance";
 
 function indicatorValue(school: ProgresarSchool, indicator: ProgresarIndicator): number {
   return school[indicator];
@@ -26,12 +40,11 @@ function markerSize(value: number, maximum: number): number {
   return Math.round(18 + Math.sqrt(value / maximum) * 22);
 }
 
-function markerIcon(value: number, maximum: number): L.DivIcon {
+function markerIcon(school: ProgresarSchool, value: number, maximum: number): L.DivIcon {
   const size = markerSize(value, maximum);
-  const color = value > 0 ? MARKER_COLOR : ZERO_COLOR;
   return L.divIcon({
-    className: "progresarMapMarker",
-    html: `<span style="width:${size}px;height:${size}px;background:${color}"></span>`,
+    className: `progresarMapMarker ${progresarStatusClass(school.status)}`,
+    html: `<span style="width:${size}px;height:${size}px;background:${progresarStatusBackground(school.status)}"></span>`,
     iconSize: [size, size], iconAnchor: [size / 2, size / 2], popupAnchor: [0, -(size / 2 + 4)],
   });
 }
@@ -39,9 +52,18 @@ function markerIcon(value: number, maximum: number): L.DivIcon {
 function clusterIcon(cluster: L.MarkerCluster): L.DivIcon {
   const count = cluster.getChildCount();
   const size = count < 10 ? 38 : count < 100 ? 44 : 50;
+  const classes = cluster.getAllChildMarkers().map((marker) => marker.options.icon?.options.className ?? "");
+  const statuses = classes.map((value): ProgresarSchoolStatus => {
+    if (value.includes(progresarStatusClass("mixed"))) return "mixed";
+    if (value.includes(progresarStatusClass("uncertified"))) return "uncertified";
+    if (value.includes(progresarStatusClass("certified"))) return "certified";
+    return "unknown";
+  });
+  const status = mergeProgresarStatuses(statuses);
+  const label = progresarSchoolStatusLabel(status);
   return L.divIcon({
-    className: "sies-map-cluster progresarMapCluster",
-    html: `<div><span>${count}</span></div>`,
+    className: `sies-map-cluster progresarMapCluster ${progresarStatusClass(status)}`,
+    html: `<div aria-label="${count} establecimientos · ${label}"><span aria-hidden="true">${count}</span></div>`,
     iconSize: [size, size],
   });
 }
@@ -57,10 +79,116 @@ function fitSchools(map: L.Map, schools: ProgresarSchool[], animate: boolean) {
   if (map.getZoom() < strategy.minZoom) map.setZoom(strategy.minZoom, { animate });
 }
 
-function FitResults({ schools }: { schools: ProgresarSchool[] }) {
+function fitDepartmentContext(
+  map: L.Map,
+  departments: ProgresarDepartmentCollection,
+  selectedDepartments: string[],
+  animate: boolean,
+) {
+  const selection = selectProgresarDepartmentFeatures(departments.features, selectedDepartments);
+  const targetFeatures = selectedDepartments.length && selection.matched.length
+    ? selection.matched
+    : departments.features;
+  const bounds = getBoundsForProgresarDepartments(targetFeatures);
+  if (!bounds) return;
+  map.invalidateSize();
+  map.fitBounds([[bounds.south, bounds.west], [bounds.north, bounds.east]], {
+    padding: window.matchMedia("(max-width: 720px)").matches ? [18, 18] : [30, 30],
+    maxZoom: selectedDepartments.length === 1 ? 11 : 9,
+    animate,
+  });
+}
+
+function DepartmentViewport({
+  departments,
+  selectedDepartments,
+}: {
+  departments: ProgresarDepartmentCollection | null;
+  selectedDepartments: string[];
+}) {
   const map = useMap();
-  useEffect(() => { fitSchools(map, schools, false); }, [map, schools]);
+  const lastSelectionKey = useRef("");
+  const selectionKey = progresarDepartmentSelectionKey(selectedDepartments);
+  useEffect(() => {
+    if (!departments || lastSelectionKey.current === selectionKey) return;
+    lastSelectionKey.current = selectionKey;
+    const frame = window.requestAnimationFrame(() => fitDepartmentContext(map, departments, selectedDepartments, false));
+    return () => window.cancelAnimationFrame(frame);
+  }, [departments, map, selectedDepartments, selectionKey]);
   return null;
+}
+
+function DepartmentLayer({
+  departments,
+  selectedDepartments,
+}: {
+  departments: ProgresarDepartmentCollection;
+  selectedDepartments: string[];
+}) {
+  const selected = useMemo(
+    () => new Set(selectedDepartments.map(normalizeForMatch)),
+    [selectedDepartments],
+  );
+  const hasSelection = selected.size > 0;
+  const selectionKey = progresarDepartmentSelectionKey(selectedDepartments);
+  const style = (feature?: Feature): L.PathOptions => {
+    const isSelected = selected.has(normalizeForMatch(feature?.properties?.nombre));
+    return {
+      color: isSelected ? "#0B4F8A" : "#4B5563",
+      weight: isSelected ? 2.5 : 1.2,
+      opacity: hasSelection ? (isSelected ? 0.95 : 0.35) : 0.72,
+      fillColor: isSelected ? "#087F8C" : "#64748B",
+      fillOpacity: hasSelection ? (isSelected ? 0.2 : 0.025) : 0.055,
+      bubblingMouseEvents: true,
+    };
+  };
+  const bindDepartmentName = (feature: Feature, layer: L.Layer) => {
+    const name = String(feature.properties?.nombre ?? "Departamento");
+    layer.bindTooltip(name, {
+      sticky: true,
+      direction: "center",
+      opacity: 0.96,
+      className: "progresarDepartmentTooltip",
+    });
+    const touchLabel = document.createElement("strong");
+    touchLabel.textContent = name;
+    layer.bindPopup(touchLabel, {
+      autoPan: false,
+      closeButton: false,
+      className: "progresarDepartmentPopup",
+    });
+  };
+  return <Pane name="progresar-departments" style={{ zIndex: 350 }}>
+    <GeoJSON
+      key={selectionKey}
+      data={departments as unknown as GeoJsonObject}
+      style={style}
+      onEachFeature={bindDepartmentName}
+    />
+  </Pane>;
+}
+
+function useProgresarDepartments() {
+  const [departments, setDepartments] = useState<ProgresarDepartmentCollection | null>(null);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch("/geo/departamentos-tucuman.geojson", { signal: controller.signal })
+      .then((response) => {
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        return response.json() as Promise<unknown>;
+      })
+      .then((value) => setDepartments(parseProgresarDepartmentGeoJson(value)))
+      .catch((reason: unknown) => {
+        if (reason instanceof DOMException && reason.name === "AbortError") return;
+        console.error("[Becas Progresar] No se pudo cargar la capa departamental", {
+          reason: reason instanceof Error ? reason.message : String(reason),
+        });
+        setError("No se pudieron cargar los límites departamentales.");
+      });
+    return () => controller.abort();
+  }, []);
+  return { departments, error };
 }
 
 function rawNumber(record: ProgresarRecord, field: "total" | "accepted" | "rejected" | "pending"): string {
@@ -74,6 +202,7 @@ function SchoolPopup({ school }: { school: ProgresarSchool }) {
     <p><strong>CUE-anexo:</strong> {school.cueAnnex}</p>
     <p><strong>Departamento:</strong> {school.department || "Sin dato"}</p>
     <p><strong>Localidad:</strong> {school.locality || "Sin dato"}</p>
+    <p className="progresarPopupStatus"><strong>Estado:</strong> <span className={progresarStatusClass(school.status)}><i aria-hidden="true" />{progresarSchoolStatusLabel(school.status)}</span></p>
     <div className="progresarPopupTotals">
       <span>Total<strong>{formatProgresarNumber(school.total)}</strong></span>
       <span>Aceptados<strong>{formatProgresarNumber(school.accepted)}</strong></span>
@@ -86,24 +215,67 @@ function SchoolPopup({ school }: { school: ProgresarSchool }) {
   </div>;
 }
 
-export default function ProgresarMap({ schools, indicator }: { schools: ProgresarSchool[]; indicator: ProgresarIndicator }) {
+export default function ProgresarMap({
+  schools,
+  indicator,
+  selectedDepartments,
+  availableDepartments,
+}: {
+  schools: ProgresarSchool[];
+  indicator: ProgresarIndicator;
+  selectedDepartments: string[];
+  availableDepartments: string[];
+}) {
   const mapRef = useRef<L.Map | null>(null);
+  const [showDepartments, setShowDepartments] = useState(true);
+  const { departments, error: departmentError } = useProgresarDepartments();
   const maximum = Math.max(0, ...schools.map((school) => indicatorValue(school, indicator)));
   const positiveValues = schools.map((school) => indicatorValue(school, indicator)).filter((value) => value > 0).sort((a, b) => a - b);
   const middle = positiveValues.length ? positiveValues[Math.floor((positiveValues.length - 1) / 2)] : 0;
-  const layerKey = useMemo(() => schools.map((school) => `${school.id}:${school.latitude}:${school.longitude}:${indicatorValue(school, indicator)}`).join("|"), [schools, indicator]);
+  const layerKey = useMemo(() => schools.map((school) => `${school.id}:${school.latitude}:${school.longitude}:${indicatorValue(school, indicator)}:${school.status}`).join("|"), [schools, indicator]);
   const label = progresarIndicatorLabel(indicator);
+  useEffect(() => {
+    if (!departments) return;
+    const comparison = compareProgresarDepartmentNames(departments.features, availableDepartments);
+    const selectedMatch = selectProgresarDepartmentFeatures(departments.features, selectedDepartments);
+    if (comparison.unmatchedGeoJson.length || comparison.unmatchedRecords.length || selectedMatch.unmatched.length) {
+      console.warn("[Becas Progresar] Nombres departamentales sin correspondencia exacta", {
+        geoJson: comparison.unmatchedGeoJson,
+        records: comparison.unmatchedRecords,
+        selected: selectedMatch.unmatched,
+      });
+    }
+  }, [availableDepartments, departments, selectedDepartments]);
   return <div className="progresarMapShell">
     <MapContainer ref={mapRef} center={TUCUMAN_CENTER} zoom={8} className="institutionMap progresarMap" scrollWheelZoom>
-      <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
-      <FitResults schools={schools} />
+      <TileLayer
+        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors · Límites departamentales: Instituto Geográfico Nacional (IGN), Argentina.'
+        url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+      />
+      <DepartmentViewport departments={departments} selectedDepartments={selectedDepartments} />
+      {departments && showDepartments ? <DepartmentLayer departments={departments} selectedDepartments={selectedDepartments} /> : null}
       <MarkerClusterGroup key={layerKey} chunkedLoading maxClusterRadius={42} showCoverageOnHover={false} spiderfyOnMaxZoom zoomToBoundsOnClick iconCreateFunction={clusterIcon}>
-        {schools.map((school) => <Marker key={school.id} position={[school.latitude, school.longitude]} icon={markerIcon(indicatorValue(school, indicator), maximum)} title={`${school.institution} · ${label}: ${formatProgresarNumber(indicatorValue(school, indicator))}`}>
+        {schools.map((school) => <Marker key={school.id} position={[school.latitude, school.longitude]} icon={markerIcon(school, indicatorValue(school, indicator), maximum)} title={`${school.institution} · ${progresarSchoolStatusLabel(school.status)} · ${label}: ${formatProgresarNumber(indicatorValue(school, indicator))}`}>
           <Popup minWidth={280} maxWidth={720} autoPanPadding={[36, 36]}><SchoolPopup school={school} /></Popup>
         </Marker>)}
       </MarkerClusterGroup>
     </MapContainer>
-    <button type="button" className="progresarFitButton" onClick={() => mapRef.current && fitSchools(mapRef.current, schools, true)}>Encuadrar resultados</button>
-    <div className="progresarMapLegend" aria-label={`Escala de ${label}`}><strong>Tamaño · {label}</strong><span><i className="legendZero" />0</span>{middle > 0 ? <span><i style={{ width: markerSize(middle, maximum), height: markerSize(middle, maximum) }} />{formatProgresarNumber(middle)}</span> : null}{maximum > 0 ? <span><i style={{ width: markerSize(maximum, maximum), height: markerSize(maximum, maximum) }} />{formatProgresarNumber(maximum)}</span> : null}</div>
+    <button type="button" className="progresarFitButton" onClick={() => {
+      if (!mapRef.current) return;
+      if (departments) fitDepartmentContext(mapRef.current, departments, selectedDepartments, true);
+      else fitSchools(mapRef.current, schools, true);
+    }}>Encuadrar resultados</button>
+    <button
+      type="button"
+      className="progresarBoundaryToggle"
+      aria-pressed={showDepartments}
+      disabled={!departments}
+      onClick={() => setShowDepartments((visible) => !visible)}
+    ><span aria-hidden="true" />Límites departamentales</button>
+    {departmentError ? <p className="progresarBoundaryError" role="status">{departmentError}</p> : null}
+    <div className="progresarMapLegend" aria-label={`Estado y escala de ${label}`}>
+      <div className="progresarStatusLegend"><strong>Estado</strong><span><i className={progresarStatusClass("uncertified")} />Sin certificación</span><span><i className={progresarStatusClass("certified")} />Certificados</span><span><i className={progresarStatusClass("mixed")} />Ambos estados</span></div>
+      <div className="progresarSizeLegend"><strong>Tamaño · {label}</strong><span><i />0</span>{middle > 0 ? <span><i style={{ width: markerSize(middle, maximum), height: markerSize(middle, maximum) }} />{formatProgresarNumber(middle)}</span> : null}{maximum > 0 ? <span><i style={{ width: markerSize(maximum, maximum), height: markerSize(maximum, maximum) }} />{formatProgresarNumber(maximum)}</span> : null}</div>
+    </div>
   </div>;
 }

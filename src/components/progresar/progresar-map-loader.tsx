@@ -8,6 +8,21 @@ const ProgresarMap = dynamic(() => import("./progresar-map"), {
   loading: () => <div className="mapLoading" role="status">Cargando mapa de Becas Progresar…</div>,
 });
 
-export function ProgresarMapLoader({ schools, indicator }: { schools: ProgresarSchool[]; indicator: ProgresarIndicator }) {
-  return <ProgresarMap schools={schools} indicator={indicator} />;
+export function ProgresarMapLoader({
+  schools,
+  indicator,
+  selectedDepartments,
+  availableDepartments,
+}: {
+  schools: ProgresarSchool[];
+  indicator: ProgresarIndicator;
+  selectedDepartments: string[];
+  availableDepartments: string[];
+}) {
+  return <ProgresarMap
+    schools={schools}
+    indicator={indicator}
+    selectedDepartments={selectedDepartments}
+    availableDepartments={availableDepartments}
+  />;
 }

@@ -1,6 +1,7 @@
+import type { Metadata } from "next";
 import Link from "next/link";
-import { MultiSelectFilter } from "@/components/multi-select-filter";
 import { ProgresarMapLoader } from "@/components/progresar/progresar-map-loader";
+import { ProgresarMultiSelectFilter } from "@/components/progresar/progresar-multi-select-filter";
 import { EmptyState } from "@/components/ui";
 import {
   formatProgresarNumber,
@@ -13,6 +14,13 @@ import { toUrlSearchParams, type SearchParamsRecord } from "@/domain/url-params"
 import { getProgresarDataset } from "@/server/services/progresar-service";
 
 export const dynamic = "force-dynamic";
+export const metadata: Metadata = {
+  title: "Becas Progresar · Tucumán | SIES",
+  robots: {
+    index: false,
+    follow: false,
+  },
+};
 
 function queryNumber(value?: number): string { return value === undefined ? "" : String(value); }
 
@@ -51,16 +59,16 @@ export default async function ProgresarPage({ searchParams }: { searchParams: Pr
       ["Rechazados", dataset.indicators.rejected], ["Pendientes", dataset.indicators.pending],
     ] as const;
     return <main className="contentWidth pageTop progresarPage">
-      <header className="progresarHeading"><div><p className="eyebrow">Visualización alojada en SIES</p><h1>Becas Progresar</h1></div><p>Convocatorias y certificación en establecimientos de nivel secundario y de jóvenes y adultos.</p></header>
+      <header className="progresarHeading"><div><p className="eyebrow">Visualización alojada en SIES</p><h1>Becas Progresar · Tucumán</h1></div><p>Convocatorias y certificación en establecimientos de nivel secundario y de jóvenes y adultos.</p></header>
 
       <form key={urlParams.toString()} className="filters progresarFilters" method="get" action="/becas-progresar">
         <label><span>Institución</span><input type="search" name="institution" defaultValue={query.institution} placeholder="Buscar por nombre" /></label>
         <label><span>CUE-anexo</span><input type="search" inputMode="numeric" name="cueAnnex" defaultValue={query.cueAnnex} placeholder="9 dígitos" /></label>
-        <MultiSelectFilter name="department" label="Departamento" value={query.departments} options={dataset.filters.departments} />
-        <MultiSelectFilter name="locality" label="Localidad" value={query.localities} options={dataset.filters.localities} />
-        <MultiSelectFilter name="status" label="Estado" value={query.statuses} options={dataset.filters.statuses} />
-        <MultiSelectFilter name="call" label="Convocatoria" value={query.calls} options={dataset.filters.calls} />
-        <MultiSelectFilter name="certification" label="Certificación" value={query.certifications} options={dataset.filters.certifications} />
+        <ProgresarMultiSelectFilter name="department" label="Departamento" value={query.departments} options={dataset.filters.departments} />
+        <ProgresarMultiSelectFilter name="locality" label="Localidad" value={query.localities} options={dataset.filters.localities} />
+        <ProgresarMultiSelectFilter name="status" label="Estado" value={query.statuses} options={dataset.filters.statuses} />
+        <ProgresarMultiSelectFilter name="call" label="Convocatoria" value={query.calls} options={dataset.filters.calls} />
+        <ProgresarMultiSelectFilter name="certification" label="Certificación" value={query.certifications} options={dataset.filters.certifications} />
         <label><span>Indicador del mapa</span><select name="indicator" defaultValue={query.indicator}><option value="pending">Pendientes</option><option value="total">Total</option><option value="accepted">Aceptados</option><option value="rejected">Rechazados</option></select></label>
         <details className="progresarAdvanced"><summary>Filtros avanzados</summary><div className="progresarRangeGrid">
           <RangeFilter field="total" label="Total" minimum={query.totalMin} maximum={query.totalMax} />
@@ -78,7 +86,7 @@ export default async function ProgresarPage({ searchParams }: { searchParams: Pr
       <section className="progresarMetrics" aria-label="Resumen de Becas Progresar">{metricItems.map(([label, value]) => <article key={label}><span>{label}</span><strong>{formatProgresarNumber(value)}</strong></article>)}</section>
       <p className="progresarClarification">Los totales suman los registros seleccionados y pueden incluir diferentes convocatorias y certificaciones; no representan necesariamente personas únicas.</p>
 
-      {dataset.filteredRecords.length && dataset.schools.length ? <section className="mapFrame progresarMapFrame" aria-label={`Mapa de Becas Progresar por ${progresarIndicatorLabel(query.indicator)}`}><ProgresarMapLoader schools={dataset.schools} indicator={query.indicator} /></section> : <EmptyState>{query.validationErrors.length ? "Corrija los filtros para visualizar resultados." : "No hay establecimientos con coordenadas válidas para los filtros seleccionados."}</EmptyState>}
+      {dataset.filteredRecords.length && dataset.schools.length ? <section className="mapFrame progresarMapFrame" aria-label={`Mapa de Becas Progresar por ${progresarIndicatorLabel(query.indicator)}`}><ProgresarMapLoader schools={dataset.schools} indicator={query.indicator} selectedDepartments={query.departments} availableDepartments={dataset.filters.departments} /></section> : <EmptyState>{query.validationErrors.length ? "Corrija los filtros para visualizar resultados." : "No hay establecimientos con coordenadas válidas para los filtros seleccionados."}</EmptyState>}
 
       {dataset.issues.length || dataset.conflicts.length ? <details className="progresarIssues"><summary>Observaciones de calidad de datos <span>{dataset.issues.length + dataset.conflicts.length}</span></summary>
         {dataset.conflicts.length ? <div><h2>Ubicaciones contradictorias</h2><ul>{dataset.conflicts.map((conflict) => <li key={conflict.cueAnnex}><strong>{conflict.cueAnnex}</strong> · {conflict.institution || "Institución sin nombre"}: {conflict.coordinates.map((coordinate) => `[${coordinate.latitude}, ${coordinate.longitude}]`).join(" / ")}</li>)}</ul></div> : null}

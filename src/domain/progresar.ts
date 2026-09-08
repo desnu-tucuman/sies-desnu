@@ -9,6 +9,7 @@ export const PROGRESAR_HEADERS = [
 
 export type ProgresarIndicator = "pending" | "total" | "accepted" | "rejected";
 export type ProgresarNumericField = "total" | "rejected" | "accepted" | "pending" | "longitude" | "latitude";
+export type ProgresarSchoolStatus = "certified" | "uncertified" | "mixed" | "unknown";
 
 export interface ProgresarRecord {
   id: string;
@@ -87,6 +88,7 @@ export interface ProgresarSchool {
   accepted: number;
   rejected: number;
   pending: number;
+  status: ProgresarSchoolStatus;
   records: ProgresarRecord[];
 }
 
@@ -263,6 +265,30 @@ function originals(values: string[]): string[] {
   return [...distinct.values()].sort(compareText);
 }
 
+function progresarRecordStatus(value: string): Exclude<ProgresarSchoolStatus, "mixed"> {
+  const normalized = normalizeForMatch(value);
+  if (normalized.includes("SIN CERTIFIC")) return "uncertified";
+  if (normalized.includes("CERTIFIC")) return "certified";
+  return "unknown";
+}
+
+export function progresarSchoolStatus(records: ProgresarRecord[]): ProgresarSchoolStatus {
+  const statuses = new Set(records.map((record) => progresarRecordStatus(record.status)));
+  if (statuses.has("certified") && statuses.has("uncertified")) return "mixed";
+  if (statuses.size === 1 && statuses.has("certified")) return "certified";
+  if (statuses.size === 1 && statuses.has("uncertified")) return "uncertified";
+  return "unknown";
+}
+
+export function progresarSchoolStatusLabel(status: ProgresarSchoolStatus): string {
+  return {
+    certified: "Certificados",
+    uncertified: "Sin certificación",
+    mixed: "Ambos estados",
+    unknown: "Estado sin clasificar",
+  }[status];
+}
+
 export function progresarFilterOptions(records: ProgresarRecord[], departments: string[] = []): ProgresarFilterOptions {
   const localityRows = departments.length ? records.filter((record) => selected(record.department, departments)) : records;
   return {
@@ -307,6 +333,7 @@ export function groupProgresarSchools(records: ProgresarRecord[]): {
       ...coordinate,
       total: sum(schoolRecords, "total"), accepted: sum(schoolRecords, "accepted"),
       rejected: sum(schoolRecords, "rejected"), pending: sum(schoolRecords, "pending"),
+      status: progresarSchoolStatus(schoolRecords),
       records: schoolRecords,
     });
   }

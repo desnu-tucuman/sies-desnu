@@ -5,6 +5,7 @@ import {
   groupProgresarSchools,
   progresarFilterOptions,
   progresarQueryFromParams,
+  progresarSchoolStatusLabel,
   summarizeProgresarRecords,
 } from "./progresar";
 
@@ -40,23 +41,24 @@ describe("Becas Progresar", () => {
 
   it("aplica estado y rangos por fila antes de reagrupar un mismo CUE", () => {
     const { records } = createProgresarRecords([
-      source({ Estado: "APROBADA", Pendientes: "4" }),
-      source({ Estado: "PENDIENTE", Pendientes: "0", Total: "7", Aceptados: "0", Rechazados: "0" }),
+      source({ Estado: "Certificados", Pendientes: "4" }),
+      source({ Estado: "Sin certificación", Pendientes: "0", Total: "7", Aceptados: "0", Rechazados: "0" }),
     ]);
 
     const unfiltered = filterProgresarRecords(records, progresarQueryFromParams(new URLSearchParams()));
     expect(unfiltered).toHaveLength(2);
     expect(summarizeProgresarRecords(unfiltered).pending).toBe(4);
     expect(groupProgresarSchools(unfiltered).schools).toEqual([
-      expect.objectContaining({ cueAnnex: "900000001", pending: 4, records: expect.arrayContaining(unfiltered) }),
+      expect.objectContaining({ cueAnnex: "900000001", pending: 4, status: "mixed", records: expect.arrayContaining(unfiltered) }),
     ]);
+    expect(progresarSchoolStatusLabel(groupProgresarSchools(unfiltered).schools[0].status)).toBe("Ambos estados");
 
-    const byStatus = filterProgresarRecords(records, progresarQueryFromParams(new URLSearchParams("status=PENDIENTE")));
+    const byStatus = filterProgresarRecords(records, progresarQueryFromParams(new URLSearchParams("status=Sin+certificaci%C3%B3n")));
     expect(byStatus).toHaveLength(1);
-    expect(byStatus[0]).toEqual(expect.objectContaining({ status: "PENDIENTE", pending: 0 }));
+    expect(byStatus[0]).toEqual(expect.objectContaining({ status: "Sin certificación", pending: 0 }));
     expect(summarizeProgresarRecords(byStatus).pending).toBe(0);
     expect(groupProgresarSchools(byStatus).schools).toEqual([
-      expect.objectContaining({ cueAnnex: "900000001", pending: 0, records: byStatus }),
+      expect.objectContaining({ cueAnnex: "900000001", pending: 0, status: "uncertified", records: byStatus }),
     ]);
 
     const byRowRange = filterProgresarRecords(records, progresarQueryFromParams(new URLSearchParams("pendingMax=0")));
@@ -66,6 +68,18 @@ describe("Becas Progresar", () => {
     const cleared = filterProgresarRecords(records, progresarQueryFromParams(new URLSearchParams()));
     expect(cleared).toEqual(unfiltered);
     expect(groupProgresarSchools(cleared).schools).toHaveLength(1);
+  });
+
+  it("asigna el color lógico después del filtro de estado", () => {
+    const { records } = createProgresarRecords([
+      source({ Estado: "Certificados" }),
+      source({ Estado: "Sin certificación", Pendientes: "1" }),
+    ]);
+    expect(groupProgresarSchools(records).schools[0].status).toBe("mixed");
+    const certified = filterProgresarRecords(records, progresarQueryFromParams(new URLSearchParams("status=Certificados")));
+    const uncertified = filterProgresarRecords(records, progresarQueryFromParams(new URLSearchParams("status=Sin+certificaci%C3%B3n")));
+    expect(groupProgresarSchools(certified).schools[0].status).toBe("certified");
+    expect(groupProgresarSchools(uncertified).schools[0].status).toBe("uncertified");
   });
 
   it("no confunde cero con vacío en los rangos", () => {
