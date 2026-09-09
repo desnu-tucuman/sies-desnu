@@ -247,9 +247,24 @@ export default function ProgresarMap({
     }
   }, [availableDepartments, departments, selectedDepartments]);
   return <div className="progresarMapShell">
+    <div className="progresarMapControls" aria-label="Controles del mapa">
+      <button type="button" className="progresarFitButton" onClick={() => {
+        if (!mapRef.current) return;
+        if (departments) fitDepartmentContext(mapRef.current, departments, selectedDepartments, true);
+        else fitSchools(mapRef.current, schools, true);
+      }}>Encuadrar resultados</button>
+      <button
+        type="button"
+        className="progresarBoundaryToggle"
+        aria-pressed={showDepartments}
+        disabled={!departments}
+        onClick={() => setShowDepartments((visible) => !visible)}
+      ><span aria-hidden="true" />Límites departamentales</button>
+      {departmentError ? <p className="progresarBoundaryError" role="status">{departmentError}</p> : null}
+    </div>
     <MapContainer ref={mapRef} center={TUCUMAN_CENTER} zoom={8} className="institutionMap progresarMap" scrollWheelZoom>
       <TileLayer
-        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors · Límites departamentales: Instituto Geográfico Nacional (IGN), Argentina.'
+        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
         url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
       />
       <DepartmentViewport departments={departments} selectedDepartments={selectedDepartments} />
@@ -260,22 +275,10 @@ export default function ProgresarMap({
         </Marker>)}
       </MarkerClusterGroup>
     </MapContainer>
-    <button type="button" className="progresarFitButton" onClick={() => {
-      if (!mapRef.current) return;
-      if (departments) fitDepartmentContext(mapRef.current, departments, selectedDepartments, true);
-      else fitSchools(mapRef.current, schools, true);
-    }}>Encuadrar resultados</button>
-    <button
-      type="button"
-      className="progresarBoundaryToggle"
-      aria-pressed={showDepartments}
-      disabled={!departments}
-      onClick={() => setShowDepartments((visible) => !visible)}
-    ><span aria-hidden="true" />Límites departamentales</button>
-    {departmentError ? <p className="progresarBoundaryError" role="status">{departmentError}</p> : null}
     <div className="progresarMapLegend" aria-label={`Estado y escala de ${label}`}>
       <div className="progresarStatusLegend"><strong>Estado</strong><span><i className={progresarStatusClass("uncertified")} />Sin certificación</span><span><i className={progresarStatusClass("certified")} />Certificados</span><span><i className={progresarStatusClass("mixed")} />Ambos estados</span></div>
       <div className="progresarSizeLegend"><strong>Tamaño · {label}</strong><span><i />0</span>{middle > 0 ? <span><i style={{ width: markerSize(middle, maximum), height: markerSize(middle, maximum) }} />{formatProgresarNumber(middle)}</span> : null}{maximum > 0 ? <span><i style={{ width: markerSize(maximum, maximum), height: markerSize(maximum, maximum) }} />{formatProgresarNumber(maximum)}</span> : null}</div>
     </div>
+    <p className="progresarMapDataAttribution">Límites departamentales: Instituto Geográfico Nacional (IGN), Argentina.</p>
   </div>;
 }

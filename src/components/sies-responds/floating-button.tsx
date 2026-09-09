@@ -10,7 +10,8 @@ export function SiesRespondsFloatingButton() {
   const [open, setOpen] = useState(false);
   const close = useCallback(() => setOpen(false), []);
   const context = navigationContextFromPath(pathname);
-  return <div className="respondsFloating">
+  const routeClass = pathname.startsWith("/becas-progresar") ? " respondsFloatingProgresar" : "";
+  return <div className={`respondsFloating${routeClass}`}>
     {open ? <SiesRespondsPanel context={context} onClose={close} /> : null}
     <button className="respondsFloatingButton" type="button" onClick={() => setOpen((current) => !current)} aria-expanded={open} aria-controls="sies-responds-panel">
       <span aria-hidden="true">◌</span> SIES Responde
