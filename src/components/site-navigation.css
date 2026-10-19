@@ -1,0 +1,37 @@
+.siteHeader nav a.navSectionLink {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  min-height: 42px;
+  border-bottom: 3px solid transparent;
+  transition: color .15s ease, border-color .15s ease, background-color .15s ease;
+}
+
+.siteHeader nav a.navSectionLink:hover:not(.navSectionActive) {
+  color: var(--blue-light);
+  border-bottom-color: var(--line);
+}
+
+.siteHeader nav a.navSectionLink.navSectionActive {
+  color: var(--turquoise);
+  font-weight: 800;
+  border-bottom-color: var(--orange);
+}
+
+.siteHeader nav a.navSectionLink:focus-visible {
+  outline: 3px solid var(--turquoise);
+  outline-offset: 3px;
+  border-radius: 3px;
+}
+
+.siteHeader nav a.respondsNavLink.navSectionActive {
+  color: white;
+  background: var(--blue);
+  border-bottom-color: var(--orange);
+}
+
+.siteHeader nav a.respondsNavLink:hover:not(.navSectionActive) {
+  color: white;
+  background: var(--blue-light);
+}
