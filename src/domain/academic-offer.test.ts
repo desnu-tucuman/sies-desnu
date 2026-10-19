@@ -38,12 +38,26 @@ describe("año consolidado de Oferta Académica", () => {
 
   it("busca por título, filtra y conserva los textos originales", () => {
     const offers = createAcademicOfferRows([
-      { titulo: "Profesorado de Educación Primaria", nombre_establecimiento: "Escuela Normal", gestion: "ESTATAL", departamento_oferta: "CAPITAL", tipo_carrera: "PROFESORADO", tipo_formacion: "DOCENTE" },
-      { titulo: "Tecnicatura Superior en Turismo", nombre_sede_oferta: "IES Aguilares", gestion: "PRIVADA", departamento_oferta: "RÍO CHICO", tipo_carrera: "TECNICATURA", tipo_formacion: "TÉCNICA" },
+      { titulo: "Profesorado de Educación Primaria", nombre_sede_oferta: "Escuela Normal", nombre_establecimiento: "Nombre responsable diferente", tipo_espacio_oferta: "Sede", gestion: "ESTATAL", departamento_oferta: "CAPITAL", tipo_carrera: "PROFESORADO", tipo_formacion: "DOCENTE" },
+      { titulo: "Tecnicatura Superior en Turismo", nombre_sede_oferta: "IES Aguilares", tipo_espacio_oferta: "Extensión Áulica", gestion: "PRIVADA", departamento_oferta: "RÍO CHICO", tipo_carrera: "TECNICATURA", tipo_formacion: "TÉCNICA" },
     ], "2025");
     expect(queryAcademicOffers(offers, { search: "educacion primaria" }).items[0].title).toBe("Profesorado de Educación Primaria");
     expect(queryAcademicOffers(offers, { management: "privada", careerType: "tecnicatura" }).items[0].institution).toBe("IES Aguilares");
     expect(queryAcademicOffers(offers, { department: "rio chico" }).total).toBe(1);
+    expect(queryAcademicOffers(offers, { siteType: "extensión áulica" }).items[0].institution).toBe("IES Aguilares");
+  });
+
+  it("usa exclusivamente nombre_sede_oferta y conserva exactamente su texto", () => {
+    const offers = createAcademicOfferRows([
+      { titulo: "Profesorado A", nombre_sede_oferta: "EXT. ÁULICA COLALAO DEL VALLE - IES TAFÍ DEL VALLE", nombre_establecimiento: "IES TAFÍ DEL VALLE", tipo_espacio_oferta: "Extensión Áulica" },
+      { titulo: "Profesorado B", nombre_sede_oferta: "", nombre_establecimiento: "NO DEBE USARSE", tipo_espacio_oferta: "Sede" },
+    ], "2026");
+    expect(offers[0]).toEqual(expect.objectContaining({
+      institution: "EXT. ÁULICA COLALAO DEL VALLE - IES TAFÍ DEL VALLE",
+      siteType: "Extensión Áulica",
+    }));
+    expect(offers[1].institution).toBe("");
+    expect(queryAcademicOffers(offers, {}).filters.institution).toEqual(["EXT. ÁULICA COLALAO DEL VALLE - IES TAFÍ DEL VALLE"]);
   });
 
   it("ordena y pagina resultados", () => {

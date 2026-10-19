@@ -19,7 +19,7 @@ import { createAcademicOffersCsvReport, createAcademicOffersPdfReport } from "./
 function offer(overrides: Partial<AcademicOfferItem>): AcademicOfferItem {
   return {
     id: "1", cue: "1", cui: "CUI-1", title: "Profesorado de Matemática", institution: "IES Capital",
-    management: "PRIVADA", locality: "SAN MIGUEL", department: "CAPITAL", careerType: "PROFESORADO",
+    siteType: "Sede", management: "PRIVADA", locality: "SAN MIGUEL", department: "CAPITAL", careerType: "PROFESORADO",
     trainingType: "DOCENTE", careerStatus: "VIGENTE", enrollment: "100", entrants: "30", graduates: "10",
     referenceYear: "2026", ...overrides,
   };
@@ -55,5 +55,25 @@ describe("reportes filtrados de oferta académica", () => {
     const csv = report.body.toString("utf8");
     expect(csv).toContain("IES Sur");
     expect(csv).not.toContain("IES Capital");
+  });
+
+  it("conserva la denominación de nombre_sede_oferta en CSV y PDF y respeta tipo de sede", async () => {
+    getAcademicOfferDataset.mockResolvedValue({
+      referenceYear: "2026",
+      offers: [
+        offer({ id: "colalao", institution: "EXT. ÁULICA COLALAO DEL VALLE - IES TAFÍ DEL VALLE", siteType: "Extensión Áulica" }),
+        offer({ id: "central", institution: "IES TAFÍ DEL VALLE", siteType: "Sede" }),
+      ],
+    });
+    const query = { institution: "EXT. ÁULICA COLALAO DEL VALLE - IES TAFÍ DEL VALLE", siteType: "Extensión Áulica" };
+    const csv = (await createAcademicOffersCsvReport(query)).body.toString("utf8");
+    expect(csv).toContain("EXT. ÁULICA COLALAO DEL VALLE - IES TAFÍ DEL VALLE");
+    expect(csv).not.toContain(";IES TAFÍ DEL VALLE;");
+
+    await createAcademicOffersPdfReport(query);
+    expect(createAcademicOffersPdf).toHaveBeenLastCalledWith(
+      [expect.objectContaining({ id: "colalao", institution: "EXT. ÁULICA COLALAO DEL VALLE - IES TAFÍ DEL VALLE" })],
+      expect.objectContaining({ filters: expect.arrayContaining(["Tipo de sede: Extensión Áulica"]) }),
+    );
   });
 });

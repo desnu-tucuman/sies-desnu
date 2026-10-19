@@ -7,6 +7,7 @@ export interface AcademicOfferItem {
   cui: string;
   title: string;
   institution: string;
+  siteType: string;
   management: string;
   locality: string;
   department: string;
@@ -31,6 +32,7 @@ export interface AcademicOfferSummary {
 export interface AcademicOfferQuery {
   search?: string;
   institution?: string;
+  siteType?: string;
   management?: string;
   department?: string;
   locality?: string;
@@ -49,7 +51,7 @@ export interface AcademicOfferQueryResult {
   summary: AcademicOfferSummary;
   page: number;
   pageCount: number;
-  filters: Record<"institution" | "management" | "department" | "locality" | "careerType" | "trainingType" | "careerStatus", string[]>;
+  filters: Record<"institution" | "siteType" | "management" | "department" | "locality" | "careerType" | "trainingType" | "careerStatus", string[]>;
 }
 
 export class AcademicOfferConfigurationError extends Error {
@@ -100,7 +102,8 @@ export function createAcademicOfferRows(rows: SheetRow[], referenceYear: string)
     cue: safeText(row.cue_anexo),
     cui: safeText(row.cui),
     title: safeText(row.titulo),
-    institution: safeText(row.nombre_sede_oferta || row.nombre_establecimiento),
+    institution: safeText(row.nombre_sede_oferta),
+    siteType: safeText(row.tipo_espacio_oferta),
     management: safeText(row.gestion),
     locality: safeText(row.localidad_oferta),
     department: safeText(row.departamento_oferta),
@@ -161,7 +164,7 @@ export function academicOfferQueryFromParams(params: QueryParameterSource): Acad
   const sort = safeText(params.get("sort"));
   const page = Number(params.get("page"));
   return {
-    search: safeText(params.get("search")), institution: safeText(params.get("institution")),
+    search: safeText(params.get("search")), institution: safeText(params.get("institution")), siteType: safeText(params.get("siteType")),
     management: safeText(params.get("management")), department: safeText(params.get("department")),
     locality: safeText(params.get("locality")), careerType: safeText(params.get("careerType")),
     trainingType: safeText(params.get("trainingType")), careerStatus: safeText(params.get("careerStatus")),
@@ -185,7 +188,7 @@ export function filterAndSortAcademicOffers(offers: AcademicOfferItem[], query: 
   const equals = (actual: string, expected?: string) => !expected || normalizeForMatch(actual) === normalizeForMatch(expected);
   const filtered = offers.filter((offer) =>
     (!search || normalizeForMatch(offer.title).includes(search)) &&
-    equals(offer.institution, query.institution) && equals(offer.management, query.management) &&
+    equals(offer.institution, query.institution) && equals(offer.siteType, query.siteType) && equals(offer.management, query.management) &&
     equals(offer.department, query.department) && equals(offer.locality, query.locality) &&
     equals(offer.careerType, query.careerType) && equals(offer.trainingType, query.trainingType) &&
     equals(offer.careerStatus, query.careerStatus));
@@ -203,7 +206,7 @@ export function queryAcademicOffers(offers: AcademicOfferItem[], query: Academic
     items: filtered.slice((page - 1) * pageSize, page * pageSize), total: filtered.length,
     summary: summarizeAcademicOffers(filtered), page, pageCount,
     filters: {
-      institution: distinct(offers, "institution"), management: distinct(offers, "management"),
+      institution: distinct(offers, "institution"), siteType: distinct(offers, "siteType"), management: distinct(offers, "management"),
       department: distinct(offers, "department"), locality: distinct(offers, "locality"),
       careerType: distinct(offers, "careerType"), trainingType: distinct(offers, "trainingType"),
       careerStatus: distinct(offers, "careerStatus"),

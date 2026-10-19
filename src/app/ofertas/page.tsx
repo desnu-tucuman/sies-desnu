@@ -57,6 +57,7 @@ export default async function AcademicOffersPage({ searchParams }: { searchParam
       <form className="filters offerFilters" method="get" action="/ofertas">
         <label className="searchField"><span>Nombre de la carrera o título</span><input type="search" name="search" defaultValue={query.search} placeholder="Ej.: Profesorado de Educación Primaria" /></label>
         <SelectFilter name="institution" label="Institución" value={query.institution ?? ""} options={result.filters.institution} />
+        <SelectFilter name="siteType" label="Tipo de sede" value={query.siteType ?? ""} options={result.filters.siteType} />
         <SelectFilter name="management" label="Gestión" value={query.management ?? ""} options={result.filters.management} />
         <SelectFilter name="department" label="Departamento" value={query.department ?? ""} options={result.filters.department} />
         <SelectFilter name="locality" label="Localidad" value={query.locality ?? ""} options={result.filters.locality} />

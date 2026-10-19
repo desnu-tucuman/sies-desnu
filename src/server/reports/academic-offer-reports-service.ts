@@ -8,7 +8,7 @@ import { dateStamp, slugifyFilename } from "./report-utils";
 import type { GeneratedReport } from "./reports-service";
 
 const FILTERS: Array<[keyof AcademicOfferQuery, string]> = [
-  ["search", "Título"], ["institution", "Institución"], ["management", "Gestión"],
+  ["search", "Título"], ["institution", "Institución"], ["siteType", "Tipo de sede"], ["management", "Gestión"],
   ["department", "Departamento"], ["locality", "Localidad"], ["careerType", "Tipo de carrera"],
   ["trainingType", "Tipo de formación"], ["careerStatus", "Estado de la carrera"],
 ];
