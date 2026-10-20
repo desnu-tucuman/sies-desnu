@@ -11,16 +11,22 @@ export function SiteHeader() {
   const navigationRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
-    const navigation = navigationRef.current;
-    const activeLink = navigation?.querySelector<HTMLElement>('[aria-current="page"]');
-    if (!navigation || !activeLink || navigation.scrollWidth <= navigation.clientWidth) return;
+    const revealActiveSection = () => {
+      const navigation = navigationRef.current;
+      const activeLink = navigation?.querySelector<HTMLElement>('[aria-current="page"]');
+      if (!navigation || !activeLink || navigation.scrollWidth <= navigation.clientWidth) return;
 
-    const navigationRect = navigation.getBoundingClientRect();
-    const linkRect = activeLink.getBoundingClientRect();
-    navigation.scrollTo({
-      left: navigation.scrollLeft + linkRect.left - navigationRect.left - (navigationRect.width - linkRect.width) / 2,
-      behavior: "auto",
-    });
+      const navigationRect = navigation.getBoundingClientRect();
+      const linkRect = activeLink.getBoundingClientRect();
+      navigation.scrollTo({
+        left: navigation.scrollLeft + linkRect.left - navigationRect.left - (navigationRect.width - linkRect.width) / 2,
+        behavior: "auto",
+      });
+    };
+
+    revealActiveSection();
+    window.addEventListener("resize", revealActiveSection);
+    return () => window.removeEventListener("resize", revealActiveSection);
   }, [activeHref]);
 
   return (
