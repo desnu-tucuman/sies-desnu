@@ -1,16 +1,33 @@
 import type { SheetRow } from "@/server/sheets/types";
-import { compareText, createInstitutionId, normalizeForMatch, safeText, splitOfferList, type InstitutionDirectoryItem, type QueryParameterSource } from "./institutions";
+import { compareText, createInstitutionId, normalizeForMatch, queryValues, safeText, splitOfferList, type InstitutionDirectoryItem, type QueryParameterSource } from "./institutions";
 
 export type MapView = "institutions" | "offer";
 
 export interface GeographicOfferQuery {
   search?: string;
   management?: string;
-  department?: string;
-  locality?: string;
-  siteType?: string;
-  offerType?: string;
+  department?: string | string[];
+  locality?: string | string[];
+  siteType?: string | string[];
+  offerType?: string | string[];
   institutionId?: string[];
+}
+
+export function mapValues(value?: string | string[]): string[] {
+  return Array.isArray(value) ? value : value ? [value] : [];
+}
+
+function matchesAny(value?: string | string[]) {
+  const selected = new Set(mapValues(value).map(normalizeForMatch).filter(Boolean));
+  return (actual: string) => !selected.size || selected.has(normalizeForMatch(actual));
+}
+
+export function mapTerritoryFilter(query: GeographicOfferQuery) {
+  const department = matchesAny(query.department);
+  const locality = matchesAny(query.locality);
+  const siteType = matchesAny(query.siteType);
+  return (row: InstitutionDirectoryItem) =>
+    department(row.department) && locality(row.locality) && siteType(row.siteType);
 }
 
 export interface GeographicOfferItem extends InstitutionDirectoryItem {
@@ -27,31 +44,23 @@ export interface GeographicOfferItem extends InstitutionDirectoryItem {
   rawLongitude: string;
 }
 
-export interface MapQuery {
+export interface MapQuery extends GeographicOfferQuery {
   view?: MapView;
-  search?: string;
-  management?: string;
-  department?: string;
-  locality?: string;
-  siteType?: string;
   trainingType?: string[];
-  institutionId?: string[];
-  offerType?: string;
 }
 
 export function mapQueryFromParams(params: QueryParameterSource): MapQuery {
   const view = params.get("vista") === "oferta" ? "offer" : "institutions";
-  const getAll = (name: string) => params.getAll?.(name) ?? [params.get(name) ?? ""];
   return {
     view,
     search: safeText(params.get("search")),
     management: safeText(params.get("management")),
-    department: safeText(params.get("department")),
-    locality: safeText(params.get("locality")),
-    siteType: safeText(params.get("siteType")),
-    trainingType: getAll("trainingType").map(safeText).filter(Boolean),
-    institutionId: getAll("institutionId").map(safeText).filter(Boolean),
-    offerType: safeText(params.get("offerType")),
+    department: queryValues(params, "department"),
+    locality: queryValues(params, "locality"),
+    siteType: queryValues(params, "siteType"),
+    trainingType: queryValues(params, "trainingType"),
+    institutionId: (params.getAll?.("institutionId") ?? [params.get("institutionId")]).map(safeText).filter(Boolean),
+    offerType: queryValues(params, "offerType"),
   };
 }
 
@@ -105,12 +114,14 @@ export function createGeographicOfferRows(rows: SheetRow[], search = ""): Geogra
 export function filterGeographicOffers(rows: GeographicOfferItem[], query: GeographicOfferQuery): GeographicOfferItem[] {
   const search = normalizeForMatch(query.search);
   const institutionIds = new Set(query.institutionId ?? []);
+  const territory = mapTerritoryFilter(query);
+  const offerType = matchesAny(query.offerType);
   const equals = (actual: string, expected?: string) => !expected || normalizeForMatch(actual) === normalizeForMatch(expected);
   return rows.filter((row) => {
     const searchable = [row.careers.join(" "), row.responsibleInstitution, row.name, row.cue, row.cui, row.locality, row.department].join(" ");
     const matchesInstitution = !institutionIds.size || institutionIds.has(createInstitutionId(row.cue, row.responsibleInstitution)) || institutionIds.has(createInstitutionId(row.cue, row.name));
     return matchesInstitution && (!search || normalizeForMatch(searchable).includes(search)) && equals(row.management, query.management) &&
-      equals(row.department, query.department) && equals(row.locality, query.locality) && equals(row.siteType, query.siteType) && equals(row.offerType, query.offerType);
+      territory(row) && offerType(row.offerType);
   }).sort((a, b) => compareText(a.name, b.name));
 }
 
