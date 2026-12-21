@@ -1,20 +1,23 @@
 import "server-only";
 
+import { mapTerritoryFilter, type MapQuery } from "@/domain/geographic-offers";
 import { validateInstitutionCoordinates, type LocatedInstitution, type UnlocatedInstitution } from "@/domain/geography";
-import { createInstitutionDirectoryRows, filterAndSortInstitutions, queryInstitutions, type InstitutionQuery } from "@/domain/institutions";
+import { createInstitutionDirectoryRows, filterAndSortInstitutions, queryInstitutions } from "@/domain/institutions";
 import { getInstitutions } from "@/server/repositories/institutions-repository";
 
-export async function getGeographicInstitutions(query: InstitutionQuery) {
+export async function getGeographicInstitutions(query: MapQuery) {
   const master = await getInstitutions();
   const directory = createInstitutionDirectoryRows(master.rows);
-  const filteredDirectory = filterAndSortInstitutions(directory, query);
-  const selectedIds = new Set(filteredDirectory.map((institution) => institution.id));
+  const { department, locality, siteType, ...otherFilters } = query;
+  const matchesTerritory = mapTerritoryFilter({ department, locality, siteType });
+  const filteredDirectory = filterAndSortInstitutions(directory.filter(matchesTerritory), otherFilters);
+  const selected = new Set(filteredDirectory);
   const located: LocatedInstitution[] = [];
   const unlocated: UnlocatedInstitution[] = [];
 
   master.rows.forEach((row, index) => {
     const institution = directory[index];
-    if (!selectedIds.has(institution.id)) return;
+    if (!selected.has(institution)) return;
     const validation = validateInstitutionCoordinates(row.latitud_sede, row.longitud_sede);
     if (validation.valid) {
       located.push({ ...institution, latitude: validation.latitude, longitude: validation.longitude });

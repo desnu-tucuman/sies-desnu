@@ -1,6 +1,6 @@
 import "server-only";
 
-import { careersForGeographicOffer, offerTypeForCareers, sortGeographicOffersTerritorially, type MapQuery } from "../../domain/geographic-offers";
+import { mapValues, careersForGeographicOffer, offerTypeForCareers, sortGeographicOffersTerritorially, type MapQuery } from "../../domain/geographic-offers";
 import { normalizeForMatch } from "../../domain/institutions";
 import { managementMarkerKind } from "../../domain/map-marker-style";
 import { getGeographicInstitutions } from "@/server/services/geographic-institutions-service";
@@ -25,8 +25,13 @@ async function mapDataset(query: MapQuery) {
 }
 
 function mapFilters(query: MapQuery): string[] {
-  const filters = appliedFilters(query);
-  if (query.offerType) filters.push(`Tipo de oferta: ${query.offerType}`);
+  const filters = appliedFilters({
+    ...query,
+    department: mapValues(query.department).join(", "),
+    locality: mapValues(query.locality).join(", "),
+    siteType: mapValues(query.siteType).join(", "),
+  });
+  if (query.view === "offer" && query.offerType?.length) filters.push(`Tipo de oferta: ${mapValues(query.offerType).join(", ")}`);
   filters.unshift(`Vista: ${query.view === "offer" ? "Oferta 2026" : "Instituciones"}`);
   return filters;
 }
