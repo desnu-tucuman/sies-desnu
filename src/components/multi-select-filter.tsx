@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { normalizeForMatch } from "@/domain/institutions";
 
 interface MultiSelectFilterProps {
@@ -8,9 +8,32 @@ interface MultiSelectFilterProps {
   label: string;
   value: string[];
   options: string[];
+  group?: string;
 }
 
-export function MultiSelectFilter({ name, label, value, options }: MultiSelectFilterProps) {
+export function MultiSelectFilter({ name, label, value, options, group }: MultiSelectFilterProps) {
+  const details = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    const panel = details.current;
+    if (!group || !panel) return;
+    const closeOutside = (event: Event) => {
+      if (panel.open && event.target instanceof Node && !panel.contains(event.target)) panel.open = false;
+    };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && panel.open) {
+        panel.open = false;
+        panel.querySelector("summary")?.focus();
+      }
+    };
+    document.addEventListener("pointerdown", closeOutside);
+    document.addEventListener("focusin", closeOutside);
+    document.addEventListener("keydown", escape);
+    return () => {
+      document.removeEventListener("pointerdown", closeOutside);
+      document.removeEventListener("focusin", closeOutside);
+      document.removeEventListener("keydown", escape);
+    };
+  }, [group]);
   const [selected, setSelected] = useState(() => value.flatMap((item) => {
     const option = options.find((candidate) => normalizeForMatch(candidate) === normalizeForMatch(item));
     return option ? [option] : [];
@@ -25,7 +48,7 @@ export function MultiSelectFilter({ name, label, value, options }: MultiSelectFi
 
   return <div className="multiSelectFilter">
     <span className="multiSelectLabel">{label}</span>
-    <details>
+    <details ref={details} name={group}>
       <summary><span>{summary}</span><span aria-hidden="true">⌄</span></summary>
       <fieldset>
         <legend className="visuallyHidden">{label}</legend>
