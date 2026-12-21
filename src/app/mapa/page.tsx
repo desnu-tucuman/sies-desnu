@@ -4,7 +4,7 @@ import { EmptyState, SourceError } from "@/components/ui";
 import { MapLoader } from "@/components/map/map-loader";
 import { MapExportActions } from "@/components/map/map-export-actions";
 import { MapManagementLegend } from "@/components/map/map-management-legend";
-import { mapQueryFromParams } from "@/domain/geographic-offers";
+import { mapQueryFromParams, mapValues } from "@/domain/geographic-offers";
 import { toUrlSearchParams, type SearchParamsRecord } from "@/domain/url-params";
 import { getGeographicInstitutions } from "@/server/services/geographic-institutions-service";
 import { getGeographicOffers } from "@/server/services/geographic-offers-service";
@@ -26,9 +26,9 @@ export default async function MapPage({ searchParams }: { searchParams: Promise<
   const shared = new URLSearchParams();
   if (query.search) shared.set("search", query.search);
   if (query.management) shared.set("management", query.management);
-  if (query.department) shared.set("department", query.department);
-  if (query.locality) shared.set("locality", query.locality);
-  if (query.siteType) shared.set("siteType", query.siteType);
+  for (const key of ["department", "locality", "siteType"] as const) {
+    for (const value of mapValues(query[key])) shared.append(key, value);
+  }
   const viewHref = (view: "instituciones" | "oferta") => { const next = new URLSearchParams(shared); next.set("vista", view); return `/mapa?${next}`; };
 
   try {
@@ -40,16 +40,16 @@ export default async function MapPage({ searchParams }: { searchParams: Promise<
 
       <nav className="mapViewSelector" aria-label="Visualizar en el mapa"><span>Visualizar:</span><Link href={viewHref("instituciones")} aria-current={!offerMode ? "page" : undefined}>Instituciones</Link><Link href={viewHref("oferta")} aria-current={offerMode ? "page" : undefined}>Oferta 2026</Link></nav>
 
-      <form className="filters mapFilters" method="get" action="/mapa">
+      <form key={urlParams.toString()} className="filters mapFilters" method="get" action="/mapa">
         <input type="hidden" name="vista" value={offerMode ? "oferta" : "instituciones"} />
         <label className="searchField"><span>{offerMode ? "Buscar carrera, institución, CUE o CUI" : "Buscar institución, CUE o CUI"}</span><input type="search" name="search" aria-label={offerMode ? "Buscar carrera, institución, CUE o CUI" : "Buscar institución, CUE o CUI"} defaultValue={query.search} placeholder={offerMode ? "Ej.: Desarrollo de Software, IES Aguilares o 900034000" : "Ej.: IES Aguilares o 900034000"} /></label>
         <SelectFilter name="management" label="Gestión" value={query.management ?? ""} options={dataset.filters.management} />
-        <SelectFilter name="department" label="Departamento" value={query.department ?? ""} options={dataset.filters.department} />
-        <SelectFilter name="locality" label="Localidad" value={query.locality ?? ""} options={dataset.filters.locality} />
-        <SelectFilter name="siteType" label="Tipo de sede" value={query.siteType ?? ""} options={dataset.filters.siteType} />
+        <MultiSelectFilter group="map-filters" name="department" label="Departamento" value={mapValues(query.department)} options={dataset.filters.department} />
+        <MultiSelectFilter group="map-filters" name="locality" label="Localidad" value={mapValues(query.locality)} options={dataset.filters.locality} />
+        <MultiSelectFilter group="map-filters" name="siteType" label="Tipo de sede" value={mapValues(query.siteType)} options={dataset.filters.siteType} />
         {offerMode
-          ? <SelectFilter name="offerType" label="Tipo de oferta" value={query.offerType ?? ""} options={"offerType" in dataset.filters ? dataset.filters.offerType : []} />
-          : <MultiSelectFilter name="trainingType" label="Tipo de formación institucional" value={query.trainingType ?? []} options={"trainingType" in dataset.filters ? dataset.filters.trainingType : []} />}
+          ? <MultiSelectFilter group="map-filters" name="offerType" label="Tipo de oferta" value={mapValues(query.offerType)} options={"offerType" in dataset.filters ? dataset.filters.offerType : []} />
+          : <MultiSelectFilter group="map-filters" name="trainingType" label="Tipo de formación institucional" value={query.trainingType ?? []} options={"trainingType" in dataset.filters ? dataset.filters.trainingType : []} />}
         <div className="filterActions"><button type="submit">Aplicar filtros</button><Link href={`/mapa?vista=${offerMode ? "oferta" : "instituciones"}`}>Limpiar filtros</Link></div>
       </form>
 
