@@ -64,7 +64,7 @@ export interface InstitutionQuery {
   management?: string;
   department?: string;
   locality?: string;
-  siteType?: string;
+  siteType?: string | string[];
   trainingType?: string[];
   sort?: "name" | "management" | "locality" | "department" | "siteType" | "trainingType";
   direction?: "asc" | "desc";
@@ -72,7 +72,29 @@ export interface InstitutionQuery {
   pageSize?: number;
 }
 
+export function selectedSiteTypes(query: InstitutionQuery): string[] {
+  return Array.isArray(query.siteType) ? query.siteType : query.siteType ? [query.siteType] : [];
+}
+
+export function summarizeInstitutions(rows: InstitutionDirectoryItem[]) {
+  const count = (field: "management" | "baseTrainingType" | "siteType", value: string) =>
+    rows.filter((row) => normalizeForMatch(row[field]) === value).length;
+  return {
+    total: rows.length,
+    state: count("management", "ESTATAL"),
+    private: count("management", "PRIVADO"),
+    teaching: count("baseTrainingType", "DOCENTE"),
+    technical: count("baseTrainingType", "TECNICA"),
+    mixed: count("baseTrainingType", "MIXTA"),
+    arts: count("baseTrainingType", "ARTISTICA NO SUPERIOR"),
+    sites: count("siteType", "SEDE"),
+    annexes: count("siteType", "ANEXO"),
+    extensions: count("siteType", "EXTENSION AULICA"),
+  };
+}
+
 export interface InstitutionQueryResult {
+  summary: ReturnType<typeof summarizeInstitutions>;
   items: InstitutionDirectoryItem[];
   total: number;
   page: number;
@@ -107,6 +129,7 @@ export function institutionQueryFromParams(params: QueryParameterSource): Instit
     "name", "management", "locality", "department", "siteType", "trainingType",
   ];
   const sortValue = safeText(params.get("sort"));
+  const sites = queryValues(params, "siteType");
   const pageValue = Number(params.get("page"));
   return {
     search: safeText(params.get("search")),
@@ -114,7 +137,7 @@ export function institutionQueryFromParams(params: QueryParameterSource): Instit
     management: safeText(params.get("management")),
     department: safeText(params.get("department")),
     locality: safeText(params.get("locality")),
-    siteType: safeText(params.get("siteType")),
+    siteType: sites.length > 1 ? sites : sites[0] ?? "",
     trainingType: queryValues(params, "trainingType"),
     sort: allowedSorts.find((option) => option === sortValue),
     direction: params.get("direction") === "desc" ? "desc" : "asc",
@@ -295,13 +318,14 @@ export function filterAndSortInstitutions(
   const equalsAny = (actual: string, expected?: string[]) =>
     !expected?.length || expected.some((value) => normalizeForMatch(actual) === normalizeForMatch(value));
 
+  const sites = selectedSiteTypes(query);
   const filtered = institutions.filter((institution) =>
     (!normalizedSearch || normalizeForMatch(`${institution.name} ${institution.cue} ${institution.cui}`).includes(normalizedSearch)) &&
     equalsAny(institution.id, query.institutionId) &&
     equals(institution.management, query.management) &&
     equals(institution.department, query.department) &&
     equals(institution.locality, query.locality) &&
-    equals(institution.siteType, query.siteType) &&
+    equalsAny(institution.siteType, sites) &&
     equalsAny(institution.baseTrainingType, query.trainingType));
 
   const allowedSorts = new Set(["name", "management", "locality", "department", "siteType", "trainingType"]);
@@ -329,6 +353,7 @@ export function queryInstitutions(
   return {
     items: filtered.slice((page - 1) * pageSize, page * pageSize),
     total: filtered.length,
+    summary: summarizeInstitutions(filtered),
     page,
     pageCount,
     filters: {
