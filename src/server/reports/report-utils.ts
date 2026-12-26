@@ -1,4 +1,4 @@
-import type { InstitutionQuery } from "@/domain/institutions";
+import { selectedSiteTypes, type InstitutionQuery } from "@/domain/institutions";
 
 const FILTER_LABELS: Array<[keyof InstitutionQuery, string]> = [
   ["search", "Búsqueda"], ["management", "Gestión"], ["department", "Departamento"],
@@ -30,7 +30,7 @@ export function appliedFilters(query: InstitutionQuery): string[] {
 }
 
 export function filteredFilenameSuffix(query: InstitutionQuery): string {
-  const values = [query.management, query.department, query.locality, query.siteType, ...(query.trainingType ?? [])]
+  const values = [query.management, query.department, query.locality, ...selectedSiteTypes(query), ...(query.trainingType ?? [])]
     .filter((value): value is string => Boolean(value?.trim())).slice(0, 2);
   return values.length ? `_${slugifyFilename(values.join("_"), "filtro")}` : "";
 }
