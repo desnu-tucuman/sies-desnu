@@ -155,3 +155,28 @@ describe("normalización y unión institucional", () => {
     expect(queryInstitutions(institutions, query).items.map((item) => item.cue)).toEqual(["1", "3"]);
   });
 });
+
+describe("resumen institucional antes de paginar", () => {
+  const rows = createInstitutionDirectoryRows(Array.from({ length: 30 }, (_, i) => master({
+    nombre_establecimiento: `Unidad ${i}`,
+    tipo_sede: ["Sede", "Anexo", "Extensión Áulica"][i % 3],
+    tipo_formacion_base: i % 2 ? "MIXTA" : "ARTISTICA NO SUPERIOR",
+  })));
+
+  it("incluye las demás páginas y distingue unidades con CUE compartido", () => {
+    const result = queryInstitutions(rows, { page: 2 });
+    expect(result.items).toHaveLength(10);
+    expect(result.summary).toMatchObject({ total: 30, mixed: 15, arts: 15, state: 30 });
+  });
+
+  it("combina filtros sin duplicar valores repetidos", () => {
+    const params = new URLSearchParams("siteType=Sede&siteType=Anexo&siteType=SEDE&trainingType=Mixta");
+    expect(queryInstitutions(rows, institutionQueryFromParams(params)).summary)
+      .toMatchObject({ total: 10, sites: 5, annexes: 5, extensions: 0, mixed: 10, arts: 0 });
+  });
+
+  it("deja todos los indicadores en cero si no hay resultados", () => {
+    const result = queryInstitutions(rows, { search: "inexistente" });
+    expect(Object.values(result.summary)).toEqual(Array(10).fill(0));
+  });
+});

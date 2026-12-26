@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { MultiSelectFilter } from "@/components/multi-select-filter";
 import { DataValue, EmptyState, SourceError } from "@/components/ui";
-import { institutionQueryFromParams, queryInstitutions, type InstitutionQuery } from "@/domain/institutions";
+import { institutionQueryFromParams, queryInstitutions, selectedSiteTypes, type InstitutionQuery } from "@/domain/institutions";
 import { toUrlSearchParams, type SearchParamsRecord } from "@/domain/url-params";
 import { getInstitutionDirectory } from "@/server/services/institution-directory-service";
 
@@ -39,6 +39,7 @@ export default async function InstitutionsPage({ searchParams }: { searchParams:
     const urlParams = toUrlSearchParams(params);
     const query: InstitutionQuery = { ...institutionQueryFromParams(urlParams), pageSize: 20 };
     const result = queryInstitutions(directory.institutions, query);
+    const summary = result.summary;
     urlParams.delete("page");
     const exportQuery = urlParams.toString();
     const exportSuffix = exportQuery ? `?${exportQuery}` : "";
@@ -46,15 +47,31 @@ export default async function InstitutionsPage({ searchParams }: { searchParams:
     return <main className="contentWidth pageTop">
       <header className="pageHeading"><p className="eyebrow">Consulta institucional</p><h1>Instituciones, sedes y extensiones</h1><p>Directorio institucional de sedes, anexos y extensiones áulicas registrado en MAESTRA_INSTITUCIONES.</p></header>
 
-      <form className="filters" method="get" action="/instituciones">
+      <form key={exportQuery} className="filters" method="get" action="/instituciones">
         <label className="searchField"><span>Nombre del establecimiento o CUE</span><input type="search" name="search" defaultValue={query.search} placeholder="Ej.: Ext. Áulica Santa Ana" /></label>
         <SelectFilter name="management" label="Gestión" value={query.management ?? ""} options={result.filters.management} />
         <SelectFilter name="department" label="Departamento" value={query.department ?? ""} options={result.filters.department} />
         <SelectFilter name="locality" label="Localidad" value={query.locality ?? ""} options={result.filters.locality} />
-        <SelectFilter name="siteType" label="Tipo de sede" value={query.siteType ?? ""} options={result.filters.siteType} />
-        <MultiSelectFilter name="trainingType" label="Tipo de formación institucional" value={query.trainingType ?? []} options={result.filters.trainingType} />
+        <MultiSelectFilter group="institution-filters" name="siteType" label="Tipo de sede" value={selectedSiteTypes(query)} options={result.filters.siteType} />
+        <MultiSelectFilter group="institution-filters" name="trainingType" label="Tipo de formación institucional" value={query.trainingType ?? []} options={result.filters.trainingType} />
         <div className="filterActions"><button type="submit">Aplicar filtros</button><Link href="/instituciones">Limpiar filtros</Link></div>
       </form>
+
+      <section className="offerQuerySummary" aria-labelledby="institution-summary">
+        <h2 id="institution-summary">Resumen de la consulta</h2>
+        <div className="offerSummaryGrid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 176px), 1fr))" }}>
+          {[
+            ["Total de unidades", summary.total], ["Estatales", summary.state], ["Privadas", summary.private],
+            ["Sedes", summary.sites], ["Anexos", summary.annexes], ["Extensiones áulicas", summary.extensions],
+          ].map(([label, count]) => <article key={label}><span>{label}</span><strong>{count}</strong></article>)}
+        </div>
+        <div className="offerSummaryGrid" style={{ marginTop: 12, gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 225px), 1fr))" }}>
+          {[
+            ["Docentes", summary.teaching], ["Técnicas", summary.technical],
+            ["Mixtas", summary.mixed], ["Artística no superior", summary.arts],
+          ].map(([label, count]) => <article key={label}><span>{label}</span><strong>{count}</strong></article>)}
+        </div>
+      </section>
 
       <div className="resultToolbar"><div className="resultSummary" aria-live="polite"><strong>{result.total}</strong> registros encontrados</div><div className="downloadActions"><Link href={`/api/export/instituciones/csv${exportSuffix}`}>↓ Descargar CSV</Link><Link href={`/api/export/instituciones/pdf${exportSuffix}`}>↓ Descargar PDF</Link></div></div>
       {result.items.length === 0 ? <EmptyState>No se encontraron instituciones con los filtros seleccionados. Pruebe limpiar o ampliar la búsqueda.</EmptyState> : <>
