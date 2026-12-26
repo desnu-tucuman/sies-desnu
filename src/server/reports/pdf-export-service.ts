@@ -7,7 +7,7 @@ import type { AcademicOfferItem, AcademicOfferSummary } from "@/domain/academic-
 import type { AuthorityDirectoryItem } from "@/domain/authorities-directory";
 import type { HierarchicalOfferBlock } from "@/server/services/list-reports-service";
 import type { StaticInstitutionMap } from "@/server/services/static-map-service";
-import { NO_DATA, type InstitutionDirectoryItem, type InstitutionView } from "@/domain/institutions";
+import { NO_DATA, summarizeInstitutions, type InstitutionDirectoryItem, type InstitutionView } from "@/domain/institutions";
 import { MANAGEMENT_MARKER_COLORS, clusterMarkerColor, managementMarkerKind } from "@/domain/map-marker-style";
 import { reportDate } from "./report-utils";
 
@@ -108,23 +108,52 @@ function listTableHeader(doc: PDFKit.PDFDocument, y: number, columns: ListColumn
   return y + 23;
 }
 
-function listPageHeader(doc: PDFKit.PDFDocument, first: boolean, metadata: { year: string; filters: string[]; count: number }): number {
-  let y = brandHeader(doc, !first);
-  doc.font(PDF_FONT_BOLD).fillColor(DARK_BLUE).fontSize(first ? 17 : 11).text("Listado de instituciones y sedes", doc.page.margins.left, y);
-  y += first ? 27 : 20;
-  if (first) {
+type InstitutionSummary = ReturnType<typeof summarizeInstitutions>;
+
+function drawInstitutionSummary(doc: PDFKit.PDFDocument, y: number, summary: InstitutionSummary): number {
+  const { left, right } = doc.page.margins;
+  const width = doc.page.width - left - right;
+  const groups: Array<Array<[string, number]>> = [
+    [["Total de unidades", summary.total], ["Estatales", summary.state], ["Privadas", summary.private],
+      ["Sedes", summary.sites], ["Anexos", summary.annexes], ["Extensiones áulicas", summary.extensions]],
+    [["Docentes", summary.teaching], ["Técnicas", summary.technical], ["Mixtas", summary.mixed],
+      ["Artística no superior", summary.arts]],
+  ];
+  doc.font(PDF_FONT_BOLD).fontSize(10).fillColor(DARK_BLUE).text("Resumen de la consulta", left, y);
+  y += 16;
+  for (const group of groups) {
+    const gap = 6;
+    const w = (width - gap * (group.length - 1)) / group.length;
+    group.forEach(([label, value], index) => {
+      const x = left + index * (w + gap);
+      doc.lineWidth(0.5).roundedRect(x, y, w, 36, 3).fillAndStroke("#F7FAFB", LINE);
+      doc.rect(x + 2, y, w - 4, 2).fill(TURQUOISE);
+      doc.font(PDF_FONT_BOLD).fontSize(7.5).fillColor(MUTED)
+        .text(label.toLocaleUpperCase("es-AR"), x + 7, y + 6, { width: w - 14 });
+      doc.fontSize(14).fillColor(DARK_BLUE).text(value.toLocaleString("es-AR"), x + 7, y + 16, { width: w - 14 });
+    });
+    y += 42;
+  }
+  return y + 4;
+}
+
+function listPageHeader(doc: PDFKit.PDFDocument, metadata: { year: string; filters: string[] }, summary?: InstitutionSummary): number {
+  let y = brandHeader(doc, !summary);
+  doc.font(PDF_FONT_BOLD).fillColor(DARK_BLUE).fontSize(summary ? 17 : 11).text("Listado de instituciones y sedes", doc.page.margins.left, y);
+  y += summary ? 27 : 20;
+  if (summary) {
     const filters = metadata.filters.length ? metadata.filters.join(" · ") : "Sin filtros";
     doc.font(PDF_FONT_REGULAR).fillColor(MUTED).fontSize(8)
-      .text(`Fecha de generación: ${reportDate()}   |   Año de referencia: ${metadata.year || NO_DATA}   |   Registros: ${metadata.count}`, doc.page.margins.left, y)
+      .text(`Fecha de generación: ${reportDate()}   |   Año de referencia: ${metadata.year || NO_DATA}   |   Registros: ${summary.total}`, doc.page.margins.left, y)
       .text(`Filtros aplicados: ${filters}`, doc.page.margins.left, y + 13, { width: doc.page.width - doc.page.margins.left - doc.page.margins.right });
-    y += 35;
+    y = drawInstitutionSummary(doc, doc.y + 8, summary);
   }
   return listTableHeader(doc, y);
 }
 
 export function createInstitutionsPdf(rows: InstitutionDirectoryItem[], metadata: { year: string; filters: string[] }): Promise<Buffer> {
   return collectPdf("instituciones", (doc) => {
-    let y = listPageHeader(doc, true, { ...metadata, count: rows.length });
+    let y = listPageHeader(doc, metadata, summarizeInstitutions(rows));
     rows.forEach((row, index) => {
       doc.font(PDF_FONT_REGULAR).fontSize(7.2);
       const values = LIST_COLUMNS.map((column) => row[column.key] || NO_DATA);
@@ -132,7 +161,8 @@ export function createInstitutionsPdf(rows: InstitutionDirectoryItem[], metadata
       const height = Math.max(21, Math.max(...heights) + 9);
       if (y + height > doc.page.height - 48) {
         doc.addPage({ size: "A4", layout: "landscape", margins: { top: 18, bottom: 42, left: 34, right: 34 } });
-        y = listPageHeader(doc, false, { ...metadata, count: rows.length });
+        y = listPageHeader(doc, metadata);
+        doc.font(PDF_FONT_REGULAR).fontSize(7.2);
       }
       let x = doc.page.margins.left;
       for (let columnIndex = 0; columnIndex < LIST_COLUMNS.length; columnIndex += 1) {
