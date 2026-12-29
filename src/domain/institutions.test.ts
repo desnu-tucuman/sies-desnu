@@ -180,3 +180,10 @@ describe("resumen institucional antes de paginar", () => {
     expect(Object.values(result.summary)).toEqual(Array(10).fill(0));
   });
 });
+
+it("mantiene los porcentajes de zona y distingue cero de un dato ausente", () => {
+  const rows = createInstitutionDirectoryRows([
+    master({ zona: "0" }), master({ zona: "130" }), master({ zona: "20%" }), master(),
+  ]);
+  expect(rows.map((row) => row.zone)).toEqual(["0 %", "130 %", "20 %", ""]);
+});

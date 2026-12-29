@@ -27,6 +27,7 @@ export interface InstitutionDirectoryItem {
   cui: string;
   name: string;
   management: string;
+  zone?: string;
   baseTrainingType: string;
   siteType: string;
   address: string;
@@ -167,6 +168,11 @@ export function splitOfferList(value: string): string[] {
   return value.split("|").map((item) => item.trim()).filter(Boolean);
 }
 
+function formatZone(value: unknown): string {
+  const percentage = safeText(value).replace(/\s*%$/, "");
+  return percentage ? `${percentage} %` : "";
+}
+
 export function createInstitutionDirectoryRows(masterRows: SheetRow[]): InstitutionDirectoryItem[] {
   return masterRows.map((master) => ({
     id: createInstitutionId(master.cue_anexo, master.nombre_establecimiento),
@@ -174,6 +180,7 @@ export function createInstitutionDirectoryRows(masterRows: SheetRow[]): Institut
     cui: master.cui,
     name: master.nombre_establecimiento,
     management: master.gestion,
+    zone: formatZone(master.zona),
     baseTrainingType: master.tipo_formacion_base,
     siteType: master.tipo_sede,
     address: master.direccion,

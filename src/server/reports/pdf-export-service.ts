@@ -86,9 +86,10 @@ type ListColumn = { key: keyof InstitutionDirectoryItem; label: string; width: n
 
 const LIST_COLUMNS: ListColumn[] = [
   { key: "name", label: "Institución o sede", width: 205 }, { key: "cue", label: "CUE", width: 67 },
-  { key: "management", label: "Gestión", width: 58 }, { key: "locality", label: "Localidad", width: 100 },
+  { key: "management", label: "Gestión", width: 58 }, { key: "zone", label: "Zona", width: 40 },
+  { key: "locality", label: "Localidad", width: 100 },
   { key: "department", label: "Departamento", width: 85 }, { key: "siteType", label: "Tipo de sede", width: 88 },
-  { key: "baseTrainingType", label: "Formación institucional", width: 170 },
+  { key: "baseTrainingType", label: "Formación institucional", width: 130 },
 ] as const;
 
 const MAP_OFFER_COLUMNS: ListColumn[] = [
@@ -156,7 +157,7 @@ export function createInstitutionsPdf(rows: InstitutionDirectoryItem[], metadata
     let y = listPageHeader(doc, metadata, summarizeInstitutions(rows));
     rows.forEach((row, index) => {
       doc.font(PDF_FONT_REGULAR).fontSize(7.2);
-      const values = LIST_COLUMNS.map((column) => row[column.key] || NO_DATA);
+      const values = LIST_COLUMNS.map((column) => row[column.key] || (column.key === "zone" ? "—" : NO_DATA));
       const heights = values.map((value, columnIndex) => doc.heightOfString(value, { width: LIST_COLUMNS[columnIndex].width - 8 }));
       const height = Math.max(21, Math.max(...heights) + 9);
       if (y + height > doc.page.height - 48) {
@@ -267,7 +268,7 @@ export function createMapInstitutionsPdf(
     let y = pageHeader(true);
     const rowHeight = (row: InstitutionDirectoryItem) => {
       doc.font(PDF_FONT_REGULAR).fontSize(7.2);
-      const values = columns.map((column) => row[column.key] || NO_DATA);
+      const values = columns.map((column) => row[column.key] || (column.key === "zone" ? "—" : NO_DATA));
       return Math.max(21, Math.max(...values.map((value, columnIndex) => doc.heightOfString(value, { width: columns[columnIndex].width - 8 }))) + 9);
     };
     const addTablePage = () => {
@@ -276,7 +277,7 @@ export function createMapInstitutionsPdf(
     };
     const drawRow = (row: InstitutionDirectoryItem, index: number, height: number) => {
       doc.font(PDF_FONT_REGULAR).fontSize(7.2);
-      const values = columns.map((column) => row[column.key] || NO_DATA);
+      const values = columns.map((column) => row[column.key] || (column.key === "zone" ? "—" : NO_DATA));
       let x = doc.page.margins.left;
       columns.forEach((column, columnIndex) => {
         doc.rect(x, y, column.width, height).fill(index % 2 ? "#FFFFFF" : LIGHT).strokeColor(LINE).lineWidth(.35).stroke();
@@ -537,7 +538,7 @@ export function createInstitutionProfilePdf(institution: InstitutionView): Promi
     y += doc.heightOfString(institution.name, { width: doc.page.width - 80 }) + 14;
     heading("01", "Identidad institucional");
     fieldRows([
-      ["Nombre", institution.name], ["CUE", institution.cue], ["CUI", institution.cui], ["Gestión", institution.management],
+      ["Nombre", institution.name], ["CUE", institution.cue], ["CUI", institution.cui], ["Gestión", institution.management], ["Zona", institution.zone ?? ""],
       ["Tipo de sede", institution.siteType], ["Tipo de formación institucional", institution.baseTrainingType],
       ["Dirección", institution.address], ["Localidad", institution.locality], ["Departamento", institution.department],
       ["Teléfono", institution.phone], ["Correo electrónico", institution.email], ["Horario", institution.schedule],

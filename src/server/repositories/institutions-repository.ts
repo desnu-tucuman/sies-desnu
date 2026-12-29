@@ -11,10 +11,9 @@ export const INSTITUTIONS_HEADERS = [
   "sitio_web", "internet", "turno", "horario", "estado_edificio",
   "comparte_edificio_con", "radio_socioeducativa", "consejo_consultivo",
   "fecha_creacion", "instrumento_creacion", "ubicacion_google_maps",
-  "latitud_sede", "longitud_sede", "observaciones",
+  "latitud_sede", "longitud_sede", "observaciones", "zona",
 ] as const;
 
 export function getInstitutions() {
   return readSheetTable(INSTITUTIONS_SHEET, INSTITUTIONS_HEADERS);
 }
-

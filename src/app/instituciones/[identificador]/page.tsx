@@ -35,7 +35,7 @@ export default async function InstitutionDetailPage({ params }: { params: Promis
 
       <section className="detailBlock identityBlock" aria-labelledby="identity-title"><div className="blockTitle"><span>01</span><div><p>Identidad</p><h2 id="identity-title">Información institucional</h2></div></div><dl className="detailGrid">
         <Field label="Nombre" value={institution.name} /><Field label="CUE" value={institution.cue} /><Field label="CUI" value={institution.cui} />
-        <Field label="Gestión" value={institution.management} /><Field label="Tipo de sede" value={institution.siteType} /><Field label="Dirección" value={institution.address} />
+        <Field label="Gestión" value={institution.management} /><Field label="Zona" value={institution.zone ?? ""} /><Field label="Tipo de sede" value={institution.siteType} /><Field label="Dirección" value={institution.address} />
         <Field label="Localidad" value={institution.locality} /><Field label="Departamento" value={institution.department} /><Field label="Teléfono" value={institution.phone} />
         <Field label="Correo electrónico" value={institution.email} /><Field label="Horario" value={institution.schedule} /><Field label="Edificio compartido" value={institution.sharedBuilding} />
       </dl></section>

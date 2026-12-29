@@ -19,8 +19,8 @@ export async function createInstitutionsCsvReport(query: InstitutionQuery): Prom
   const directory = await getInstitutionDirectory();
   const rows = filterAndSortInstitutions(directory.institutions, query);
   const csv = createExcelCsv(
-    ["Nombre del establecimiento", "CUE", "CUI", "Gestión", "Localidad", "Departamento", "Tipo de sede", "Tipo de formación institucional", "Dirección", "Teléfono", "Correo electrónico", "Horario"],
-    rows.map((row) => [row.name, row.cue, row.cui, row.management, row.locality, row.department, row.siteType, row.baseTrainingType, row.address, row.phone, row.email, row.schedule]),
+    ["Nombre del establecimiento", "CUE", "CUI", "Gestión", "Zona", "Localidad", "Departamento", "Tipo de sede", "Tipo de formación institucional", "Dirección", "Teléfono", "Correo electrónico", "Horario"],
+    rows.map((row) => [row.name, row.cue, row.cui, row.management, row.zone ?? "", row.locality, row.department, row.siteType, row.baseTrainingType, row.address, row.phone, row.email, row.schedule]),
   );
   return {
     body: Buffer.from(csv, "utf8"),
@@ -54,8 +54,8 @@ function profileCsv(institution: InstitutionView): string {
     return [authority?.role ?? "", authority?.name ?? "", authority?.phone ?? "", authority?.email ?? ""];
   }).flat();
   return createExcelCsv(
-    ["CUE", "CUI", "Nombre del establecimiento", "Gestión", "Tipo de sede", "Tipo de formación institucional", "Dirección", "Localidad", "Departamento", "Teléfono", "Correo electrónico", "Horario", "Cantidad de carreras", "Matrícula total", "Ingresantes", "Egresados", "Año de referencia", ...authorityHeaders, "Profesorados", "Tecnicaturas", "Otras formaciones superiores"],
-    [[institution.cue, institution.cui, institution.name, institution.management, institution.siteType, institution.baseTrainingType, institution.address, institution.locality, institution.department, institution.phone, institution.email, institution.schedule, institution.offer?.totalCareers ?? "", institution.offer?.enrollment ?? "", institution.offer?.entrants ?? "", institution.offer?.graduates ?? "", institution.offer?.referenceYear ?? "", ...authorityValues, institution.offer?.teachingDegrees.join(" | ") ?? "", institution.offer?.technicalDegrees.join(" | ") ?? "", institution.offer?.otherDegrees.join(" | ") ?? ""]],
+    ["CUE", "CUI", "Nombre del establecimiento", "Gestión", "Zona", "Tipo de sede", "Tipo de formación institucional", "Dirección", "Localidad", "Departamento", "Teléfono", "Correo electrónico", "Horario", "Cantidad de carreras", "Matrícula total", "Ingresantes", "Egresados", "Año de referencia", ...authorityHeaders, "Profesorados", "Tecnicaturas", "Otras formaciones superiores"],
+    [[institution.cue, institution.cui, institution.name, institution.management, institution.zone ?? "", institution.siteType, institution.baseTrainingType, institution.address, institution.locality, institution.department, institution.phone, institution.email, institution.schedule, institution.offer?.totalCareers ?? "", institution.offer?.enrollment ?? "", institution.offer?.entrants ?? "", institution.offer?.graduates ?? "", institution.offer?.referenceYear ?? "", ...authorityValues, institution.offer?.teachingDegrees.join(" | ") ?? "", institution.offer?.technicalDegrees.join(" | ") ?? "", institution.offer?.otherDegrees.join(" | ") ?? ""]],
   );
 }
 
