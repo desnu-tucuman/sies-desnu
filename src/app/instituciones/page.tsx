@@ -78,6 +78,7 @@ export default async function InstitutionsPage({ searchParams }: { searchParams:
         <div className="tableScroll"><table><thead><tr>
           <th><SortLink label="Institución o sede" field="name" params={params} /></th><th>CUE</th>
           <th><SortLink label="Gestión" field="management" params={params} /></th>
+          <th>Zona</th>
           <th><SortLink label="Localidad" field="locality" params={params} /></th>
           <th><SortLink label="Departamento" field="department" params={params} /></th>
           <th><SortLink label="Tipo de sede" field="siteType" params={params} /></th>
@@ -85,6 +86,7 @@ export default async function InstitutionsPage({ searchParams }: { searchParams:
         </tr></thead><tbody>{result.items.map((institution) => <tr key={institution.id}>
           <td><Link className="institutionLink" href={`/instituciones/${institution.id}`}>{institution.name}</Link></td>
           <td><DataValue value={institution.cue} /></td><td><DataValue value={institution.management} /></td>
+          <td>{institution.zone || "—"}</td>
           <td><DataValue value={institution.locality} /></td><td><DataValue value={institution.department} /></td>
           <td><DataValue value={institution.siteType} /></td><td><DataValue value={institution.baseTrainingType} /></td>
         </tr>)}</tbody></table></div>
